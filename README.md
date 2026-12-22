@@ -1,36 +1,94 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ↪↪ Forwarded Many Times
 
-## Getting Started
+> Nani turns 75 in 7 days. The whole family is coming.
+> But the family WhatsApp group is drowning in fake forwards.
+> **Save the group before the party.**
 
-First, run the development server:
+A browser game about a real problem in almost every Indian household: **fake forwards in the family WhatsApp group**, and how hard it is to stop them without starting a family war.
 
+**Play:** https://forwarded-many-times-smoky.vercel.app
+
+Built at **LARPATHON 2026**: blank repo at 11:45 AM IST, shipped by 6 PM.
+
+---
+
+## The real problem
+Every morning our family group fills up with "NASA confirms…", "Hot water kills viruses…", "Your electricity will be cut tonight, call this number…". Correcting elders feels rude, staying quiet lets the fakes spread, and some of these forwards (scams, medical myths) cause real harm.
+
+**How the game handles it:** you learn to *spot* red flags, and you learn to *correct people kindly*. Being right isn't enough. You have to keep the family together too.
+
+## How to play
+1. A forward arrives in **Sharma Parivaar 🙏**.
+2. **Tap the suspicious parts** of the message to mark red flags 🚩.
+3. Choose how to reply: 🙏 politely debunk · 🔥 roast it · 😂 meme reply · 👍 seems legit · 🙈 ignore.
+4. The relatives reply **in character**, and a verdict card shows what you caught and what you missed.
+
+Two meters:
+- ☣️ **Misinformation**: rises when fakes spread. At 100, the group falls.
+- ❤️ **Harmony**: drops when you're rude, or when you "debunk" something that was actually true. At 0, the family stops talking to you.
+
+## Story mode: 7 days, 7 chapters
+| Day | Chapter | Mechanic |
+|---|---|---|
+| 1 | Good Morning Flowers | Tutorial: not every forward needs a fact-check |
+| 2 | Garam Paani Cures All | Health hoaxes; Pinky Bua gets hurt if you're harsh |
+| 3 | WhatsApp University | "Proud moment" fakes mixed with **true** facts |
+| 4 | Sir, Your Account Is Blocked | Scams on a **25-second timer** before Papa clicks the link |
+| 5 | Civil War | A political forward splits the group, and Bua leaves; you need Harmony ≥ 50 to bring her back |
+| 6 | Nani | Nani stops her BP tablets because of a forward. Facts and links don't work. **Calling her does.** |
+| 7 | The Party | One of 4 endings, based on your meters and choices |
+
+### The twist
+**You can't fact-check your way into someone's heart.** The 🔥 roast is the *most effective* debunk, but it wrecks Harmony. The best ending needs low misinformation *and* high harmony, plus a phone call instead of a link dump on the day it matters most.
+
+In the golden ending, Papa forwards *your* scam warning to his office group, and it gets the label **"↪↪ Forwarded many times."** For once, the truth went viral.
+
+## Modes
+- **📖 Story**: the 7-day arc above.
+- **📅 Daily Check**: the same 5 forwards for everyone each day (date-seeded), with a Wordle-style 🟩🟨🟥 share card.
+- **♾️ Endless**: an infinite stream of AI-generated forwards. Fakes spread faster every 4 rounds. Chase your high score.
+
+## AI mode
+AI does two jobs in the game:
+1. **Forward generation** (`/api/forward`): given the day's theme and the sender's persona, the model writes a brand-new fake or real forward, **split into chunks with the red flags labelled** and a one-line reason for each flag.
+2. **Family replies** (`/api/reply`): the model writes Chintu's message in the tone you chose (citing the flags you *actually* caught, so a lazy fact-check comes out vague) and the relatives' in-character reactions.
+
+AI-generated forwards are marked with a ✨ AI badge in the chat.
+
+### How puzzles are checked
+Every AI-generated forward must pass `src/lib/validate.ts` before it's playable:
+- `isFake` matches what the game asked for (about 70% fake and 30% real, so you can't just debunk everything)
+- fake forwards have **2–4** flagged chunks **and** at least one innocent chunk (so tapping everything doesn't win)
+- real forwards have **zero** flags
+- 2–8 chunks, 60–650 characters, and an explanation present
+- a novelty check rejects anything that overlaps more than 60% with the last 8 forwards
+
+If the output fails, the game retries once. If it fails again, or no API key is configured, the game falls back to **19 hand-written forwards** (`src/lib/forwards.ts`). So the game always works, even with AI down.
+
+### Scoring
+- 🚩 +10 per correct flag, −5 per false alarm, +20 for the right call (debunk a fake, or leave a true message alone)
+- ☣️ / ❤️ changes depend on your tone and accuracy (`src/lib/scoring.ts`): a polite, accurate debunk is the best combination
+
+### Free models used
+- **Groq**: `llama-3.3-70b-versatile` (primary; fast enough that the chat feels live)
+- **Google Gemini**: `gemini-2.5-flash` via its OpenAI-compatible endpoint (fallback)
+
+No paid APIs.
+
+## Run locally
 ```bash
+npm install
+cp .env.example .env.local   # add GROQ_API_KEY and/or GEMINI_API_KEY (optional)
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
+Add `?day=4` (or any day from 1 to 6) to the URL to jump straight to that chapter of Story mode.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tech
+Next.js 16 (App Router), React 19, Tailwind CSS 4, deployed on Vercel. No database: high scores are kept in `localStorage`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Known limits
+- Story beats (Day 1, Nani's call, the endings) are hand-written on purpose so the narrative stays tight; AI fills in the other rounds.
+- Free-tier rate limits can slow AI replies. The game falls back to scripted replies after about 7–9 seconds.
+- AI-written "real" forwards are checked for structure, not fact-checked against the web, so a generated "true" fact could still be wrong.
+- The Daily challenge draws from the curated pool (so it's identical for everyone), not from AI.
+- English and Hinglish only for now.

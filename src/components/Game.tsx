@@ -290,6 +290,9 @@ export default function Game() {
 
   function startStory() {
     resetAll("story");
+    // ?day=N jumps to a chapter (handy for demos/testing)
+    const jump = Number(new URLSearchParams(window.location.search).get("day"));
+    if (jump >= 1 && jump <= DAYS.length) setDayIdx(jump - 1);
     setScreen("dayIntro");
   }
 
@@ -789,7 +792,7 @@ function NaniCall({ onDone }: { onDone: () => void }) {
     <div className="absolute inset-0 z-20 bg-gradient-to-b from-[#0d2620] to-[#05100d] flex flex-col items-center px-6 pt-14 pb-8">
       <div className={`text-7xl ${connected ? "" : "ring"}`}>👵</div>
       <p className="mt-3 text-2xl font-semibold">Nani</p>
-      <p className="text-wa-muted text-sm">{connected ? "00:" + String(10 + shown * 19).padStart(2, "0") : "Ringing…"}</p>
+      <p className="text-wa-muted text-sm">{connected ? `0${Math.floor((4 + shown * 19) / 60)}:${String((4 + shown * 19) % 60).padStart(2, "0")}` : "Ringing…"}</p>
       <div className="flex-1 w-full mt-8 space-y-3 overflow-y-auto scroll-thin">
         {NANI_CALL.slice(0, shown).map((l, i) => (
           <div key={i} className={`fade-up flex ${l.from === "you" ? "justify-end" : ""}`}>
