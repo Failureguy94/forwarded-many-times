@@ -75,7 +75,7 @@ export function pickLinkBrief(group: GroupId, fake: boolean): string {
     return `Genuine page, look "${g.look}", scamId "genuine": ${g.hook}. 1 step. Zero flags anywhere, urlFlag null.`;
   }
   const s = pick(SCAMS.filter((x) => x.groups.includes(group)));
-  return `Scam page, look "${s.look}", scamId "${s.id}": ${s.hook}. Tells to use: ${s.tells}. Twist: ${pick(TWISTS)}. ${
+  return `Scam page with EXACTLY 3 flagged items (each "flag" a full sentence) and at least 4 unflagged ones, look "${s.look}", scamId "${s.id}": ${s.hook}. Tells to use: ${s.tells}. Twist: ${pick(TWISTS)}. ${
     s.slow ? 'Use 2-3 steps; step 2 or 3 starts with "later" (e.g. "3 days later… you attended 2 online sessions") and the money request appears only there.' : "Use 1-2 steps; the trap is in the last step."
   }`;
 }

@@ -128,13 +128,16 @@ export async function POST(req: Request) {
   }
 
   // 1) Serve from the shared pool — no AI call.
-  let fwd = fromPool(spec.key, exclude, wantFake, wantLink);
+  // A link round accepts only link forwards here, otherwise leftovers would crowd them out.
+  const needLink = wantLink && spec.links;
+  const ok = (f?: Forward) => (f && (!needLink || f.link) ? f : undefined);
+  let fwd = ok(fromPool(spec.key, exclude, wantFake, wantLink));
   if (fwd) return Response.json({ forward: fwd, provider: "pool" });
 
   // 2) One AI call generates a batch of 3 for everyone.
   if (allowAI(clientIp(req))) {
     const { provider } = await generateBatch(spec, recent);
-    fwd = fromPool(spec.key, exclude, wantFake, wantLink);
+    fwd = ok(fromPool(spec.key, exclude, wantFake, wantLink));
     if (fwd) return Response.json({ forward: fwd, provider });
   }
 

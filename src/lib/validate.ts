@@ -98,7 +98,8 @@ export function validateLink(raw: unknown, fake: boolean): { ok: true; link: Lin
     }
     steps.push({ later: i > 0 ? (str(o.later, 260) ?? undefined) : undefined, title, items, cta });
   }
-  if (fake && (flagged < 2 || flagged > 5)) return no(`fake page needs 2-5 flags, got ${flagged}`);
+  const clues = flagged + (urlFlag ? 1 : 0); // a suspicious address counts as a clue too
+  if (fake && (flagged < 1 || clues < 2 || flagged > 5)) return no(`fake page needs 2-5 flags, got ${clues}`);
   if (fake && flagged > total / 2) return no("at least half the items must be innocent");
   if (!fake && (flagged > 0 || urlFlag)) return no("genuine page must have 0 flags");
   const loss = fake ? str(r.loss, 80) : null;

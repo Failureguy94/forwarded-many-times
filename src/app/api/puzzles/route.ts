@@ -13,7 +13,7 @@ export function GET() {
       "fake forwards: 2-4 flagged chunks AND at least one innocent chunk",
       "real forwards: zero flagged chunks",
       "2-8 chunks, 60-650 characters total, explanation required",
-      "linked pages: 1-3 steps, 2-6 lines each; scam pages have 2-5 flagged lines and at least half innocent; genuine pages have none; the address must end in .example",
+      "linked pages: 1-3 steps, 2-6 lines each; scam pages have 2-5 red flags (the address can be one) and at least half the lines innocent; genuine pages have none; the address must end in .example",
       "rejected if >60% word overlap with the last 8 forwards",
       "invalid output is dropped and the game falls back to this curated set",
     ],
