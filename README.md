@@ -55,6 +55,15 @@ AI does two jobs in the game:
 
 AI-generated forwards are marked with a ✨ AI badge in the chat.
 
+### Built for free tiers
+We have no AI credits, so the game is careful with its calls:
+- **Batch + shared pool:** one call generates 3 forwards. Validated ones go into a shared server-side pool, so other players reuse them without new calls.
+- **AI only where it adds something:** 👍, ignore and the Nani call use scripted replies. Only real debunks get AI replies.
+- **Two quotas:** puzzles use the big model (`llama-3.3-70b-versatile`), and replies use the small, fast one (`llama-3.1-8b-instant`), which has its own larger Groq quota.
+- **Soft caps:** a per-player limit and a daily limit (`AI_PER_IP_10MIN`, `AI_DAILY_CAP`), plus a 60-second backoff after any 429 response. Gemini takes over if Groq runs out, and if both are out, the hand-written content does.
+
+A full Story run uses roughly 8–12 AI calls, and fewer once the pool is warm.
+
 ### How puzzles are checked
 Every AI-generated forward must pass `src/lib/validate.ts` before it's playable:
 - `isFake` matches what the game asked for (about 70% fake and 30% real, so you can't just debunk everything)

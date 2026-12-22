@@ -1,4 +1,4 @@
-import { llmJSON } from "@/lib/llm";
+import { allowAI, clientIp, llmJSON } from "@/lib/llm";
 import { CAST } from "@/lib/story";
 import { fallbackReply } from "@/lib/fallback";
 import { validateReply } from "@/lib/validate";
@@ -48,13 +48,13 @@ Chintu's response style: ${TONE_DESC[tone]}.
 Red flags Chintu caught: ${flagsFound.length ? flagsFound.join(" | ") : "none"}.
 Accuracy of his fact-check: ${Math.round((b.accuracy ?? 0) * 100)}%.`;
 
-  const out = await llmJSON(SYSTEM, user, { temperature: 0.9, timeoutMs: 7000 });
-  if (out) {
-    const v = validateReply(out.data);
-    if (v) {
-      if (tone === "ignore") v.playerMessage = "";
-      if (tone === "like") v.playerMessage = "👍";
-      return Response.json({ ...v, source: "ai" });
+  // Scripted replies are just as good for 👍 / ignore / the Nani call — save the free quota.
+  const worthAI = tone === "polite" || tone === "savage" || tone === "meme" || tone === "links";
+  if (worthAI && allowAI(clientIp(req))) {
+    const out = await llmJSON(SYSTEM, user, { tier: "small", temperature: 0.9, timeoutMs: 7000, maxTokens: 300 });
+    if (out) {
+      const v = validateReply(out.data);
+      if (v) return Response.json({ ...v, source: "ai" });
     }
   }
   return Response.json({ ...fallbackReply(sender, isFake, tone, flagsFound), source: "fallback" });
