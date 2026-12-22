@@ -25,7 +25,7 @@ Output ONLY JSON: {"playerMessage": string, "replies": [{"from": <member id from
 - replies: 1-2 messages. First from the original sender reacting in character to Chintu's tone. Optionally one more from another group member (someone scolds rudeness, someone laughs at memes, etc).
 - If the forward was actually TRUE and Chintu debunked it, the family should mock him for it.
 - If Chintu got SCAMMED himself: 2-3 replies that tease and scold him in character. He is the one who always corrects everybody, so enjoy the irony. One reply should mention calling 1930. Warm family teasing, never cruel.
-- "meme" is null unless a meme is requested. When it is requested you MUST fill it in. Captions max 45 characters each, funny, about THIS message. Pick the template that fits best.
+- "meme" is null unless a meme is requested. When it is requested you MUST fill it in. First decide what is funny about THIS exact message, then pick the template whose meaning matches that joke, and use its captions the way described. Mention a concrete detail from the message (the claim, the amount, the sender). Respect the caption length limit of the template.
 - If Chintu ignored or liked a fake, another relative forwards it further.`;
 
 export async function POST(req: Request) {
@@ -39,6 +39,7 @@ export async function POST(req: Request) {
     group?: GroupId;
     loss?: string;
     org?: string;
+    recentMemes?: string[];
   } = {};
   try {
     b = await req.json();
@@ -62,7 +63,7 @@ Chintu's response style: ${TONE_DESC[tone]}.
 Red flags Chintu caught: ${flagsFound.length ? flagsFound.join(" | ") : "none"}.
 Accuracy of his fact-check: ${Math.round((b.accuracy ?? 0) * 100)}%.${
     tone === "scammed" ? `\nChintu opened the link, filled the page of "${String(b.org ?? "").slice(0, 60)}" and lost: ${loss || "money"}. The meme makes fun of Chintu.` : ""
-  }${wantMeme ? `\nA meme IS requested. Template ids:\n${memeMenu()}` : ""}`;
+  }${wantMeme ? `\nA meme IS requested. Template ids:\n${memeMenu((b.recentMemes ?? []).slice(-6).map(String))}` : ""}`;
 
   // Scripted replies are just as good for 👍 / ignore / the Nani call — save the free quota.
   const worthAI = tone === "polite" || tone === "savage" || tone === "meme" || tone === "links" || tone === "scammed";

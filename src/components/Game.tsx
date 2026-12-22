@@ -70,6 +70,7 @@ export default function Game() {
   const statsRef = useRef({ ...START });
   const recentRef = useRef<string[]>([]);
   const usedRef = useRef<string[]>([]);
+  const memesRef = useRef<string[]>([]);
   const dailyRef = useRef<Forward[]>([]);
   const callDone = useRef<(() => void) | null>(null);
   /** Next forward fetched in the background while the player reads the current one. */
@@ -231,6 +232,7 @@ export default function Game() {
           group: groupId,
           loss: f.link?.loss,
           org: f.link?.org,
+          recentMemes: memesRef.current,
         }),
       });
       reply = await res.json();
@@ -238,6 +240,7 @@ export default function Game() {
     } catch {
       reply = { ...fallbackReply(f.sender, f.isFake, tone, flagsFound, groupId, f.link?.loss), source: "fallback" };
     }
+    if (reply.meme) memesRef.current = [...memesRef.current, reply.meme.template].slice(-6);
     await sleep(500);
     setTyping(null);
     if (tone === "call") push({ kind: "event", text: "📞 You called Nani · 2 min 14 sec" });

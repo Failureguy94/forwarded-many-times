@@ -120,11 +120,13 @@ Add `?day=4` (or any day from 1 to 6) to the URL to jump straight to that chapte
 Next.js 16 (App Router), React 19, Tailwind CSS 4, deployed on Vercel. No database: high scores are kept in `localStorage`.
 
 ## Image credits
-Eight meme templates are original cartoons drawn for this game. The other five are free works from Wikimedia Commons (cropped and resized):
+Eight meme templates are original cartoons drawn for this game. Five are free works from Wikimedia Commons (cropped and resized):
 - Joseph Ducreux, *Self-portrait*, and *Self-Portrait, Yawning* (public domain)
 - Gustave Courbet, *Le Désespéré* (public domain)
 - Johannes Vermeer, *Girl with a Pearl Earring* (public domain)
 - *Le Penseur*, Auguste Rodin, Musée Rodin, Paris S.1295 (CC0)
+
+Any other templates are well-known internet memes added by the team. Rights to them stay with their owners.
 
 ### Adding memes
 Templates are listed in `public/memes/manifest.json`. Put a picture in `public/memes/` under the listed filename and rebuild. Entries without a picture are skipped, so the game never shows a broken image. `npm run check:memes` prints what is missing. Only add pictures you have the right to publish.
