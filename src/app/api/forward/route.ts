@@ -12,7 +12,7 @@ The player must spot red flags in fake forwards and leave real ones alone.
 Rules:
 - Sound exactly like a real Indian family forward: Hinglish touches, emojis, CAPS, "!!", "🙏".
 - Never name real politicians, political parties, religions or communities; no hate. Never accuse real brands.
-- Fake forwards contain 2-4 specific red-flag chunks (vague sources, fake authority, urgency, chain-letter bait, impossible claims, pay-first, conspiracy hooks). Each flag gets a one-line reason a player can learn from.
+- Fake forwards contain 2-4 specific red-flag chunks (vague sources, fake authority, urgency, chain-letter bait, impossible claims, pay-first, conspiracy hooks). Each flag's reason is a full sentence of 8-20 words that teaches WHY it's suspicious, e.g. "Real prizes never ask you to pay a fee before you receive them." Never a one-word label.
 - Fake forwards must also contain at least one innocent chunk with no flag.
 - Real forwards are genuinely true or harmless and contain NO flags. They should still look like forwards (so players can't just guess).
 - Split each message into 3-6 chunks (phrases/sentences). Each forward under 450 characters. All forwards in a batch must be on different topics.
@@ -50,7 +50,7 @@ Write ${BATCH} forwards, in this order:
 ${pattern.map((fake, i) => `${i + 1}. ${fake ? "FAKE (2-4 red flags)" : "REAL / harmless (zero flags)"} — sent by ${CAST[senders[i]].persona}`).join("\n")}
 Do not repeat these existing forwards:\n${avoid.map((r) => "- " + r.slice(0, 120)).join("\n") || "(none)"}`;
 
-  const out = await llmJSON<{ forwards?: unknown[] }>(SYSTEM, user, { tier: "big", temperature: 0.95, maxTokens: 1400, timeoutMs: 12000 });
+  const out = await llmJSON<{ forwards?: unknown[] }>(SYSTEM, user, { tier: "big", temperature: 0.95, maxTokens: 1400, timeoutMs: 20000 });
   if (!out || !Array.isArray(out.data?.forwards)) return { added: 0 };
 
   const list = pool.get(dayNum) ?? [];

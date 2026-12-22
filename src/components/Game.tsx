@@ -65,6 +65,8 @@ export default function Game() {
   const usedRef = useRef<string[]>([]);
   const dailyRef = useRef<Forward[]>([]);
   const callDone = useRef<(() => void) | null>(null);
+  /** Next forward fetched in the background while the player reads the current one. */
+  const prefetchRef = useRef<{ key: string; p: Promise<Forward> } | null>(null);
   const chosenRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -116,14 +118,18 @@ export default function Game() {
     let f: Forward | undefined;
     const d = DAYS[dIdx];
 
+    const key = m === "story" ? `s:${dIdx}:${r}` : m === "endless" ? `e:${gIdx}:${r}` : "";
+    const pre = prefetchRef.current?.key === key ? prefetchRef.current.p : null;
+    prefetchRef.current = null;
+
     if (m === "story") {
       const fixedId = d.fixed?.[r];
       f = fixedId ? getCurated(fixedId) : undefined;
-      if (!f) f = await fetchForward(d.day, Math.random() < 0.65);
+      if (!f) f = await (pre ?? fetchForward(d.day, Math.random() < 0.65));
     } else if (m === "daily") {
       f = dailyRef.current[r];
     } else {
-      f = await fetchForward(1 + Math.floor(Math.random() * 5), Math.random() < 0.7, GROUPS[gIdx].id);
+      f = await (pre ?? fetchForward(1 + Math.floor(Math.random() * 5), Math.random() < 0.7, GROUPS[gIdx].id));
     }
     if (!f) return;
 
@@ -137,6 +143,16 @@ export default function Game() {
     push({ kind: "forward", from: f.sender, forward: f });
     setCurrent(f);
     setPhase("tapping");
+
+    // Fetch the next forward now, so the AI's latency hides behind reading time.
+    if (m === "story" && r + 1 < d.rounds && !d.fixed?.[r + 1]) {
+      prefetchRef.current = { key: `s:${dIdx}:${r + 1}`, p: fetchForward(d.day, Math.random() < 0.65) };
+    } else if (m === "endless") {
+      prefetchRef.current = {
+        key: `e:${gIdx}:${r + 1}`,
+        p: fetchForward(1 + Math.floor(Math.random() * 5), Math.random() < 0.7, GROUPS[gIdx].id),
+      };
+    }
     if (m === "story" && d.timer) setTimeLeft(d.timer);
     else setTimeLeft(null);
   }

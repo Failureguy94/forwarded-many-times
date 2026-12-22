@@ -9,10 +9,10 @@ import "server-only";
  * before free-tier limits are hit.
  */
 type Tier = "big" | "small";
-type Provider = { name: string; url: string; key?: string; model: string };
+type Provider = { name: string; url: string; key?: string; model: string; extra?: Record<string, unknown> };
 
 function providers(tier: Tier): Provider[] {
-  return [
+  const list: Provider[] = [
     {
       name: "groq",
       url: "https://api.groq.com/openai/v1/chat/completions",
@@ -22,13 +22,20 @@ function providers(tier: Tier): Provider[] {
           ? process.env.GROQ_MODEL || "llama-3.3-70b-versatile"
           : process.env.GROQ_SMALL_MODEL || "llama-3.1-8b-instant",
     },
-    {
+    // Gemini: fast lite models with thinking off (thinking models are far too slow
+    // for a chat game). A second model is a backup when the first is overloaded (503).
+    ...[
+      tier === "big" ? process.env.GEMINI_MODEL || "gemini-3.1-flash-lite" : process.env.GEMINI_SMALL_MODEL || "gemini-3.1-flash-lite",
+      process.env.GEMINI_BACKUP_MODEL || "gemini-flash-lite-latest",
+    ].map((model) => ({
       name: "gemini",
       url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
       key: process.env.GEMINI_API_KEY,
-      model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
-    },
-  ].filter((p) => !!p.key);
+      model,
+      extra: { reasoning_effort: "none" } as Record<string, unknown>,
+    })),
+  ];
+  return list.filter((p, i) => !!p.key && list.findIndex((q) => q.name === p.name && q.model === p.model) === i);
 }
 
 // ───────── budget guard (per warm server instance) ─────────
@@ -81,6 +88,7 @@ export async function llmJSON<T = unknown>(
           temperature: opts.temperature ?? 0.9,
           max_tokens: opts.maxTokens ?? 500,
           response_format: { type: "json_object" },
+          ...p.extra,
           messages: [
             { role: "system", content: system },
             { role: "user", content: user },
@@ -88,9 +96,10 @@ export async function llmJSON<T = unknown>(
         }),
         signal: AbortSignal.timeout(opts.timeoutMs ?? 9000),
       });
-      if (res.status === 429) {
-        cooldownUntil.set(p.name + p.model, Date.now() + 60_000);
-        console.warn(`[llm] ${p.name}/${p.model} rate-limited, cooling down`);
+      if (res.status === 429 || res.status === 503) {
+        // 429 = our quota, 503 = provider overloaded. Back off, try the next provider.
+        cooldownUntil.set(p.name + p.model, Date.now() + (res.status === 429 ? 60_000 : 20_000));
+        console.warn(`[llm] ${p.name}/${p.model} HTTP ${res.status}, cooling down`);
         continue;
       }
       if (!res.ok) {

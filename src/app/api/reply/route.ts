@@ -55,7 +55,7 @@ Accuracy of his fact-check: ${Math.round((b.accuracy ?? 0) * 100)}%.`;
   // Scripted replies are just as good for 👍 / ignore / the Nani call — save the free quota.
   const worthAI = tone === "polite" || tone === "savage" || tone === "meme" || tone === "links";
   if (worthAI && allowAI(clientIp(req))) {
-    const out = await llmJSON(SYSTEM, user, { tier: "small", temperature: 0.9, timeoutMs: 7000, maxTokens: 300 });
+    const out = await llmJSON(SYSTEM, user, { tier: "small", temperature: 0.9, timeoutMs: 10000, maxTokens: 300 });
     if (out) {
       const v = validateReply(out.data, memberList);
       if (v) return Response.json({ ...v, source: "ai" });

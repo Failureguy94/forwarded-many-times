@@ -22,7 +22,7 @@ export function validateForward(
     const t = (c as { t?: unknown }).t;
     const flag = (c as { flag?: unknown }).flag;
     if (typeof t !== "string" || !t.trim() || t.length > 220) return { ok: false, reason: "bad chunk text" };
-    if (flag != null && (typeof flag !== "string" || !flag.trim() || flag.length > 160))
+    if (flag != null && (typeof flag !== "string" || flag.trim().length < 20 || flag.length > 160))
       return { ok: false, reason: "bad flag" };
     chunks.push({ t: chunks.length ? (t.startsWith(" ") ? t : " " + t) : t.trim(), flag: flag ? String(flag).trim() : null });
   }
