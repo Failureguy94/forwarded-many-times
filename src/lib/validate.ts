@@ -1,3 +1,4 @@
+import { CAST } from "@/lib/story";
 import { validateMeme } from "./memes";
 import type { CharacterId, Chunk, LinkItem, LinkPage, LinkStep, ReplyResult } from "./types";
 
@@ -110,6 +111,8 @@ export function validateLink(raw: unknown, fake: boolean): { ok: true; link: Lin
   };
 }
 
+const plain = (s: string) => s.replace(/\(.*?\)/g, "").replace(/[^a-z]/gi, "").toLowerCase();
+
 export function validateReply(raw: unknown, allowed: CharacterId[]): Omit<ReplyResult, "source"> | null {
   const REPLY_SENDERS = allowed;
   if (!raw || typeof raw !== "object") return null;
@@ -118,11 +121,13 @@ export function validateReply(raw: unknown, allowed: CharacterId[]): Omit<ReplyR
   if (!Array.isArray(r.replies) || r.replies.length < 1 || r.replies.length > 3) return null;
   const replies: ReplyResult["replies"] = [];
   for (const x of r.replies) {
-    const from = (x as { from?: unknown })?.from;
+    const name = (x as { from?: unknown })?.from;
     const text = (x as { text?: unknown })?.text;
-    if (typeof from !== "string" || !REPLY_SENDERS.includes(from as CharacterId)) return null;
+    // Models often write "Papa" or "Mama Ji" instead of the ids papa / mamaJi.
+    const from = typeof name === "string" ? REPLY_SENDERS.find((id) => plain(id) === plain(name) || plain(CAST[id].name) === plain(name)) : undefined;
+    if (!from) return null;
     if (typeof text !== "string" || !text.trim() || text.length > 240) return null;
-    replies.push({ from: from as CharacterId, text: text.trim() });
+    replies.push({ from, text: text.trim() });
   }
   return { playerMessage: r.playerMessage.trim(), replies, meme: validateMeme(r.meme) ?? undefined };
 }
