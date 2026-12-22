@@ -6,7 +6,15 @@ export type CharacterId =
   | "mummy"
   | "rohan"
   | "nani"
+  | "guptaJi"
+  | "kapoorAunty"
+  | "bunty"
+  | "vicky"
+  | "bossSir"
+  | "priyaHr"
   | "you";
+
+export type GroupId = "family" | "society" | "college" | "office";
 
 export interface Chunk {
   /** The text of this piece of the forward. */

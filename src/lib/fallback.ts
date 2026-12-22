@@ -1,5 +1,5 @@
-import { CAST } from "./story";
-import type { CharacterId, ReplyResult, Tone } from "./types";
+import { CAST, groupById } from "./story";
+import type { CharacterId, GroupId, ReplyResult, Tone } from "./types";
 
 function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
@@ -11,8 +11,13 @@ export function fallbackReply(
   isFake: boolean,
   tone: Tone,
   flagsFound: string[],
+  group: GroupId = "family",
 ): Omit<ReplyResult, "source"> {
-  const s = CAST[sender].name;
+  const s = CAST[sender].name.replace(/ \(.*\)$/, "");
+  const grp = groupById(group);
+  const scold: CharacterId = grp.scold === sender ? grp.jester : grp.scold;
+  const jester: CharacterId = grp.jester === sender ? grp.scold : grp.jester;
+  const spreader: CharacterId = grp.spreader === sender ? grp.scold : grp.spreader;
   const reason = flagsFound[0]?.replace(/\.$/, "") ?? "";
 
   const player: Record<Tone, string> = {
@@ -36,28 +41,38 @@ export function fallbackReply(
             ? [{ from: sender, text: "Hmm. I am elder to you beta… but ok, I will check before sending. 👍" }]
             : sender === "mamaJi"
               ? [{ from: sender, text: "Ok ok, maybe this one is fake. But my other forwards are 100% correct." }]
-              : [{ from: sender, text: "Oh! I didn't know beta 🙏 thank you for telling nicely ❤️" }];
+              : group !== "family"
+                ? [{ from: sender, text: pick(["Oh! Didn't check that. Thanks for flagging 🙏", "Hmm ok, deleting it. Good catch 👍"]) }]
+                : [{ from: sender, text: "Oh! I didn't know beta 🙏 thank you for telling nicely ❤️" }];
         break;
       case "savage":
         replies = [
-          { from: sender, text: sender === "mamaJi" ? "IS THIS HOW YOU TALK TO ELDERS NOW??? 😡" : "Is this how you talk to elders now?? 😢" },
-          { from: "mummy", text: "Chintu. 😶 Call me." },
+          {
+            from: sender,
+            text:
+              group !== "family"
+                ? pick(["Wow. No need to be so rude in a group 😒", "Could've just DMed me, but ok 🙄"])
+                : sender === "mamaJi"
+                  ? "IS THIS HOW YOU TALK TO ELDERS NOW??? 😡"
+                  : "Is this how you talk to elders now?? 😢",
+          },
+          { from: scold, text: group === "family" ? "Chintu. 😶 Call me." : group === "office" ? "Let's keep this group professional please 🙂" : "Arre, please maintain decorum in the group 🙏" },
         ];
         break;
       case "meme":
         replies = [
-          { from: "rohan", text: pick(["💀💀💀 Chintu bhai cooked", "LMAOOO 😭 the magnifying glass", "bro said source?? 😂"]) },
+          { from: jester, text: pick(["💀💀💀 Chintu cooked", "LMAOOO 😭 the magnifying glass", "😂😂😂 source??"]) },
           { from: sender, text: "What is this cartoon. Not funny. 😒" },
         ];
         break;
       case "like":
         replies = [
-          { from: sender, text: "See, even Chintu agrees 👍 Forwarding to my office group also." },
-          { from: "rohan", text: "bro you LIKED it?? 💀" },
+          { from: sender, text: "See, even Chintu agrees 👍 Forwarding to my other groups also." },
+          { from: jester, text: "you LIKED it?? 💀" },
         ];
         break;
       case "ignore":
-        replies = [{ from: pick(["papa", "nani", "pinkyBua"] as CharacterId[]), text: "Forwarded to my society group also 👍🙏" }];
+        replies = [{ from: spreader, text: group === "office" ? "Forwarded to the whole department 👍" : "Forwarded to my other groups also 👍🙏" }];
         break;
       case "links":
         replies = [{ from: "nani", text: "Beta these are English links… Nani can't read so small 🙏 but you are saying, ok." }];
@@ -69,7 +84,7 @@ export function fallbackReply(
   } else {
     switch (tone) {
       case "like":
-        replies = [{ from: sender, text: pick(["Thank you beta ❤️", "At least someone reads my messages 🙏", "👍👍 Good boy Chintu"]) }];
+        replies = [{ from: sender, text: group === "family" ? pick(["Thank you beta ❤️", "At least someone reads my messages 🙏", "👍👍 Good boy Chintu"]) : pick(["Thanks 🙏", "At least someone reads my messages 😅"]) }];
         break;
       case "ignore":
         replies = [{ from: sender, text: "Nobody replies in this group only 😒" }];
@@ -77,7 +92,7 @@ export function fallbackReply(
       default:
         replies = [
           { from: sender, text: "But this is TRUE. You don't even read before replying? 🙄" },
-          { from: "rohan", text: "Chintu fact-checked a fact 💀" },
+          { from: jester, text: "Chintu fact-checked a fact 💀" },
         ];
     }
   }

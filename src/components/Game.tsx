@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CAST, DAYS, NANI_CALL, pickEnding, type Ending } from "@/lib/story";
-import { getCurated, playablePool } from "@/lib/forwards";
+import { CAST, DAYS, GROUPS, NANI_CALL, pickEnding, type Ending } from "@/lib/story";
+import { curatedForGroup, getCurated, playablePool } from "@/lib/forwards";
 import { clamp, mulberry32, scoreRound, todaySeed } from "@/lib/scoring";
 import { fallbackReply } from "@/lib/fallback";
-import type { CharacterId, ChatMsg, Forward, ReplyResult, Tone, Verdict } from "@/lib/types";
+import type { CharacterId, ChatMsg, Forward, GroupId, ReplyResult, Tone, Verdict } from "@/lib/types";
 
 type Mode = "story" | "daily" | "endless";
-type Screen = "title" | "dayIntro" | "chat" | "dayEnd" | "ending" | "result";
+type Screen = "title" | "dayIntro" | "chat" | "dayEnd" | "ending" | "result" | "explore";
 type Phase = "idle" | "loading" | "tapping" | "resolving" | "verdict";
 type Msg = ChatMsg & { tapped?: number[]; revealed?: boolean };
 
@@ -18,6 +18,7 @@ const fwdText = (f: Forward) => f.chunks.map((c) => c.t).join("");
 
 const START = { misinfo: 30, harmony: 70, score: 0 };
 const DAILY_ROUNDS = 5;
+const GROUP_ROUNDS = 4; // forwards to survive in a group before the next one unlocks
 
 const TONES: { tone: Tone; label: string; hint: string }[] = [
   { tone: "polite", label: "🙏 Politely debunk", hint: "Correct them kindly" },
@@ -53,6 +54,10 @@ export default function Game() {
   const [naniSaved, setNaniSaved] = useState(false);
   const [ending, setEnding] = useState<Ending | null>(null);
   const [aiCount, setAiCount] = useState(0);
+  const [groupIdx, setGroupIdx] = useState(0);
+  const [unlocked, setUnlocked] = useState(1);
+  const [groupRound, setGroupRound] = useState(0);
+  const [justUnlocked, setJustUnlocked] = useState<GroupId | null>(null);
   const [shake, setShake] = useState(false);
 
   const statsRef = useRef({ ...START });
@@ -88,21 +93,23 @@ export default function Game() {
 
   // ───────────────────────── round lifecycle ─────────────────────────
 
-  async function fetchForward(dayNum: number, wantFake: boolean): Promise<Forward> {
+  async function fetchForward(dayNum: number, wantFake: boolean, group: GroupId = "family"): Promise<Forward> {
     try {
       const res = await fetch("/api/forward", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ day: dayNum, wantFake, recent: recentRef.current, exclude: usedRef.current }),
+        body: JSON.stringify({ day: dayNum, group, wantFake, recent: recentRef.current, exclude: usedRef.current }),
       });
       const j = await res.json();
       if (j?.forward) return j.forward as Forward;
     } catch {}
-    const pool = playablePool().filter((f) => !usedRef.current.includes(f.id));
-    return (pool.length ? pool : playablePool())[Math.floor(Math.random() * (pool.length || 1))];
+    const all = curatedForGroup(group);
+    const pool = all.filter((f) => !usedRef.current.includes(f.id));
+    const list = pool.length ? pool : all.length ? all : playablePool();
+    return list[Math.floor(Math.random() * list.length)];
   }
 
-  async function startRound(r: number, m: Mode = mode, dIdx: number = dayIdx) {
+  async function startRound(r: number, m: Mode = mode, dIdx: number = dayIdx, gIdx: number = groupIdx) {
     setPhase("loading");
     setTapped(new Set());
     chosenRef.current = false;
@@ -116,7 +123,7 @@ export default function Game() {
     } else if (m === "daily") {
       f = dailyRef.current[r];
     } else {
-      f = await fetchForward(1 + Math.floor(Math.random() * 5), Math.random() < 0.7);
+      f = await fetchForward(1 + Math.floor(Math.random() * 5), Math.random() < 0.7, GROUPS[gIdx].id);
     }
     if (!f) return;
 
@@ -140,7 +147,8 @@ export default function Game() {
     setPhase("resolving");
     setTimeLeft(null);
     const f = current;
-    const pressure = mode === "endless" ? Math.floor(round / 4) * 2 : 0;
+    const pressure = mode === "endless" ? Math.floor(grades.length / 4) * 2 : 0;
+    const groupId: GroupId = mode === "endless" ? GROUPS[groupIdx].id : "family";
     const v = scoreRound(f, tapped, tone, pressure);
     if (timedOut) v.dMisinfo += 10;
     const flagsFound = f.chunks.filter((c, i) => c.flag && tapped.has(i)).map((c) => c.flag as string);
@@ -177,12 +185,13 @@ export default function Game() {
           tone,
           flagsFound,
           accuracy: v.total ? v.found / v.total : 0,
+          group: groupId,
         }),
       });
       reply = await res.json();
       if (!reply?.replies) throw new Error("bad");
     } catch {
-      reply = { ...fallbackReply(f.sender, f.isFake, tone, flagsFound), source: "fallback" };
+      reply = { ...fallbackReply(f.sender, f.isFake, tone, flagsFound, groupId), source: "fallback" };
     }
     await sleep(500);
     setTyping(null);
@@ -237,6 +246,23 @@ export default function Game() {
       return;
     }
     const r = round + 1;
+    if (mode === "endless") {
+      const gr = groupRound + 1;
+      if (gr >= GROUP_ROUNDS) {
+        if (groupIdx === unlocked - 1 && unlocked < GROUPS.length) {
+          setJustUnlocked(GROUPS[unlocked].id);
+          setUnlocked(unlocked + 1);
+        } else setJustUnlocked(null);
+        setRound(r);
+        setPhase("idle");
+        setScreen("explore");
+        return;
+      }
+      setGroupRound(gr);
+      setRound(r);
+      startRound(r);
+      return;
+    }
     if (r >= roundsThisStage) {
       if (mode === "story") {
         if (day.special === "civilWar") {
@@ -286,6 +312,10 @@ export default function Game() {
     setEnding(null);
     setAiCount(0);
     setCurrent(null);
+    setGroupIdx(0);
+    setUnlocked(1);
+    setGroupRound(0);
+    setJustUnlocked(null);
   }
 
   function startStory() {
@@ -314,10 +344,19 @@ export default function Game() {
 
   function startEndless() {
     resetAll("endless");
+    setScreen("explore");
+  }
+
+  function openGroup(i: number) {
+    const g = GROUPS[i];
+    setGroupIdx(i);
+    setGroupRound(0);
+    setMessages([]);
+    setJustUnlocked(null);
     setScreen("chat");
     setTimeout(() => {
-      push({ kind: "system", text: "♾️ WhatsApp University never closes. Fakes spread faster every 4 forwards." });
-      startRound(0, "endless", 0);
+      push({ kind: "system", text: `${g.emoji} ${g.name.toUpperCase()} · survive ${GROUP_ROUNDS} forwards` });
+      startRound(round, "endless", 0, i);
     }, 50);
   }
 
@@ -354,7 +393,21 @@ export default function Game() {
         {screen === "chat" && (
           <ChatScreen
             mode={mode}
-            dayLabel={mode === "story" ? `Day ${day.day}/7` : mode === "daily" ? `Daily ${Math.min(round + 1, DAILY_ROUNDS)}/${DAILY_ROUNDS}` : `#${round + 1}`}
+            dayLabel={
+              mode === "story"
+                ? `Day ${day.day}/7`
+                : mode === "daily"
+                  ? `Daily ${Math.min(round + 1, DAILY_ROUNDS)}/${DAILY_ROUNDS}`
+                  : `${Math.min(groupRound + 1, GROUP_ROUNDS)}/${GROUP_ROUNDS}`
+            }
+            group={mode === "endless" ? GROUPS[groupIdx] : GROUPS[0]}
+            nextLabel={
+              mode === "endless" && groupRound + 1 >= GROUP_ROUNDS
+                ? groupIdx === unlocked - 1 && unlocked < GROUPS.length
+                  ? `Group survived! Unlock ${GROUPS[unlocked].emoji} ➜`
+                  : "Back to chats ➜"
+                : undefined
+            }
             stats={stats}
             messages={messages}
             current={current}
@@ -369,7 +422,7 @@ export default function Game() {
             gameOver={gameOver}
             buaOut={buaOut && !buaBack}
             bottomRef={bottomRef}
-            onQuit={() => setScreen("title")}
+            onQuit={() => (mode === "endless" && !gameOver && phase !== "resolving" ? setScreen("explore") : setScreen("title"))}
             isLast={round + 1 >= roundsThisStage}
           />
         )}
@@ -385,8 +438,11 @@ export default function Game() {
         {screen === "ending" && ending && (
           <EndingScreen ending={ending} stats={stats} flags={flagTotals} aiCount={aiCount} onAgain={startStory} onDaily={startDaily} onEndless={startEndless} />
         )}
+        {screen === "explore" && (
+          <ExploreScreen stats={stats} unlocked={unlocked} justUnlocked={justUnlocked} onOpen={openGroup} onEnd={finish} onHome={() => setScreen("title")} />
+        )}
         {screen === "result" && (
-          <ResultScreen mode={mode} stats={stats} grades={grades} flags={flagTotals} rounds={round + 1} onAgain={mode === "daily" ? startEndless : startEndless} onHome={() => setScreen("title")} />
+          <ResultScreen mode={mode} stats={stats} grades={grades} flags={flagTotals} rounds={grades.length} unlocked={unlocked} onAgain={startEndless} onHome={() => setScreen("title")} />
         )}
         {callOpen && <NaniCall onDone={() => callDone.current?.()} />}
       </div>
@@ -522,9 +578,12 @@ function ChatScreen(props: {
   bottomRef: React.RefObject<HTMLDivElement | null>;
   onQuit: () => void;
   isLast: boolean;
+  group: (typeof GROUPS)[number];
+  nextLabel?: string;
 }) {
   const { stats, messages, current, tapped, setTapped, phase, typing, timeLeft, tones, bottomRef, onNext, gameOver, isLast, mode, onChoose, onQuit, buaOut, dayLabel } = props;
-  const members = (["badePapa", "pinkyBua", "mamaJi", "papa", "mummy", "rohan", "nani"] as CharacterId[])
+  const { group, nextLabel } = props;
+  const members = group.members
     .filter((c) => !(buaOut && c === "pinkyBua"))
     .map((c) => CAST[c].name)
     .join(", ");
@@ -545,9 +604,9 @@ function ChatScreen(props: {
           <button onClick={onQuit} className="text-wa-muted text-xl px-1" aria-label="Back to menu">
             ←
           </button>
-          <div className="w-10 h-10 rounded-full bg-[#6a7175] flex items-center justify-center text-xl">👨‍👩‍👧‍👦</div>
+          <div className="w-10 h-10 rounded-full bg-[#6a7175] flex items-center justify-center text-xl">{group.emoji}</div>
           <div className="flex-1 min-w-0">
-            <p className="font-semibold leading-tight">Sharma Parivaar 🙏</p>
+            <p className="font-semibold leading-tight truncate">{group.name}</p>
             <p className="text-xs text-wa-muted truncate">
               {typing ? (
                 <span className="text-wa-green">{typing === "you" ? "You are" : `${CAST[typing].name} is`} typing…</span>
@@ -627,7 +686,9 @@ function ChatScreen(props: {
           >
             {gameOver
               ? "The group has fallen… see what happened ➜"
-              : isLast && mode !== "endless"
+              : nextLabel
+                ? nextLabel
+                : isLast && mode !== "endless"
                 ? "End of day ➜"
                 : "Next forward ➜"}
           </button>
@@ -929,6 +990,7 @@ function ResultScreen({
   grades,
   flags,
   rounds,
+  unlocked,
   onAgain,
   onHome,
 }: {
@@ -937,6 +999,7 @@ function ResultScreen({
   grades: Verdict["grade"][];
   flags: { found: number; total: number };
   rounds: number;
+  unlocked: number;
   onAgain: () => void;
   onHome: () => void;
 }) {
@@ -947,7 +1010,7 @@ function ResultScreen({
   const share =
     mode === "daily"
       ? `Forwarded Many Times · Daily ${todaySeed().label}\n${row}\n🚩 ${flags.found}/${flags.total} red flags · ⭐ ${stats.score}\n☣️ ${stats.misinfo} ❤️ ${stats.harmony}`
-      : `Forwarded Many Times · Endless\nSurvived ${rounds} forwards · ⭐ ${stats.score}\n${row}`;
+      : `Forwarded Many Times · Endless\nSurvived ${rounds} forwards · unlocked ${unlocked}/${GROUPS.length} groups · ⭐ ${stats.score}\n${row}`;
   const url = typeof window !== "undefined" ? window.location.origin : "";
   return (
     <div className="flex-1 flex flex-col justify-center px-7 chat-bg">
@@ -955,6 +1018,11 @@ function ResultScreen({
       <h2 className="fade-up text-3xl font-black mt-2">
         {mode === "endless" ? (fell ? (stats.harmony <= 0 ? "You were removed from the group 🚪" : "The group has fallen ☣️") : "Run over") : "Done for today ✅"}
       </h2>
+      {mode === "endless" && (
+        <p className="fade-up mt-3 text-sm text-wa-muted">
+          Groups unlocked: {GROUPS.slice(0, unlocked).map((g) => g.emoji).join(" ")} {unlocked}/{GROUPS.length}
+        </p>
+      )}
       <p className="fade-up text-3xl mt-5 tracking-wider break-all">{row}</p>
       <div className="fade-up mt-5 grid grid-cols-3 gap-2 text-center">
         <Stat label="Score" value={`⭐ ${stats.score}`} />
@@ -979,5 +1047,98 @@ function ResultScreen({
         Back to menu
       </button>
     </div>
+  );
+}
+
+function ExploreScreen({
+  stats,
+  unlocked,
+  justUnlocked,
+  onOpen,
+  onEnd,
+  onHome,
+}: {
+  stats: typeof START;
+  unlocked: number;
+  justUnlocked: GroupId | null;
+  onOpen: (i: number) => void;
+  onEnd: () => void;
+  onHome: () => void;
+}) {
+  const unread = [3, 5, 2, 7];
+  const previews: Record<GroupId, string> = {
+    family: "Bade Papa: 🌸 Good Morning Ji 🌸…",
+    society: "Gupta Ji: 📢 IMPORTANT NOTICE…",
+    college: "Bunty: bro trust me this coin 🚀…",
+    office: "Manager Sir: Fwd from CEO: urgent…",
+  };
+  return (
+    <>
+      <div className="bg-wa-panel px-4 pt-4 pb-3 shrink-0">
+        <div className="flex items-center justify-between">
+          <button onClick={onHome} className="text-wa-muted text-xl" aria-label="Back to menu">
+            ←
+          </button>
+          <p className="text-xl font-bold flex-1 ml-3">Chats</p>
+          <span className="text-[11px] font-mono bg-black/30 rounded-full px-2 py-1 text-wa-green">♾️ Endless</span>
+        </div>
+        <div className="flex gap-3 mt-3 items-end">
+          <Meter label="☣️ Misinformation" value={stats.misinfo} color="linear-gradient(90deg,#f59e0b,#ef4444)" danger={stats.misinfo >= 75} />
+          <Meter label="❤️ Harmony" value={stats.harmony} color="linear-gradient(90deg,#ec4899,#25d366)" danger={stats.harmony <= 25} />
+          <div className="text-right">
+            <p className="text-[11px] text-wa-muted">⭐ Score</p>
+            <p className="font-bold text-sm leading-none mt-0.5">{stats.score}</p>
+          </div>
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto bg-wa-bg scroll-thin">
+        {justUnlocked && (
+          <div className="fade-up mx-3 mt-3 rounded-xl bg-wa-green/15 border border-wa-green/40 px-3 py-2 text-sm">
+            🔓 You were added to <b>{GROUPS.find((g) => g.id === justUnlocked)?.name}</b>. New group, new kind of fake.
+          </div>
+        )}
+        <p className="px-4 pt-4 pb-1 text-xs text-wa-muted">
+          Survive {GROUP_ROUNDS} forwards in a group to get added to the next one. Your meters carry over.
+        </p>
+        {GROUPS.map((g, i) => {
+          const locked = i >= unlocked;
+          return (
+            <button
+              key={g.id}
+              disabled={locked}
+              onClick={() => onOpen(i)}
+              className={`fade-up w-full flex items-center gap-3 px-4 py-3 text-left border-b border-white/5 transition ${
+                locked ? "opacity-45 cursor-not-allowed" : "hover:bg-wa-panel/70 active:bg-wa-panel"
+              } ${justUnlocked === g.id ? "bg-wa-green/10" : ""}`}
+              style={{ animationDelay: `${i * 0.07}s` }}
+            >
+              <div className="w-12 h-12 rounded-full bg-[#6a7175] flex items-center justify-center text-2xl shrink-0">{locked ? "🔒" : g.emoji}</div>
+              <div className="flex-1 min-w-0">
+                <div className="flex justify-between gap-2">
+                  <p className="font-semibold truncate">{g.name}</p>
+                  {!locked && <span className="text-[11px] text-wa-green shrink-0">now</span>}
+                </div>
+                <div className="flex justify-between gap-2 mt-0.5">
+                  <p className="text-sm text-wa-muted truncate">
+                    {locked ? `Survive ${GROUPS[i - 1].emoji} ${GROUPS[i - 1].name} to unlock` : previews[g.id]}
+                  </p>
+                  {!locked && (
+                    <span className="shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-wa-green text-[#0b141a] text-[11px] font-bold flex items-center justify-center">
+                      {unread[i]}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-wa-muted/80 mt-0.5 truncate">{g.blurb}</p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      <div className="bg-wa-panel shrink-0 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <button onClick={onEnd} className="w-full rounded-xl bg-[#2a3942] hover:bg-[#33454f] py-3 font-semibold">
+          End run & see score
+        </button>
+      </div>
+    </>
   );
 }

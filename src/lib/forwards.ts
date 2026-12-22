@@ -1,11 +1,11 @@
-import type { CharacterId, Chunk, Forward } from "./types";
+import type { CharacterId, Chunk, Forward, GroupId } from "./types";
 
 /**
  * Hand-written forwards. Used for fixed story beats, the Daily challenge,
  * and as a fallback whenever AI generation fails validation or is unavailable.
  * Red flags are marked per chunk, so every puzzle is machine-checkable.
  */
-type Curated = { id: string; day: number; sender: CharacterId; isFake: boolean; chunks: Chunk[]; explanation: string };
+type Curated = { id: string; day: number; group?: GroupId; sender: CharacterId; isFake: boolean; chunks: Chunk[]; explanation: string };
 
 export const CURATED: Curated[] = [
   // ───────── Day 1 ─────────
@@ -123,7 +123,8 @@ export const CURATED: Curated[] = [
     sender: "mamaJi",
     isFake: true,
     chunks: [
-      { t: "NASA recorded the sound of the Sun 🌞 and it is exactly OM 🕉️!", flag: "NASA's 'sun sounds' are sonified data — they don't say anything." },
+      { t: "Om Namah Shivaya 🙏 Must watch!" },
+      { t: " NASA recorded the sound of the Sun 🌞 and it is exactly OM 🕉️!", flag: "NASA's 'sun sounds' are sonified data — they don't say anything." },
       { t: " Scientists are shocked.", flag: "'Scientists are shocked' — which scientists?" },
       { t: " Video below 👇 (audio may not play on your phone)", flag: "A convenient excuse for why you can't check the proof." },
     ],
@@ -179,6 +180,7 @@ export const CURATED: Curated[] = [
       { t: "🎉 Congratulations! Your WhatsApp number has won ₹25,00,000 in KBC Lucky Draw!", flag: "You can't win a lottery you never entered." },
       { t: " To claim, send a processing fee of ₹12,500", flag: "Real prizes never ask you to pay first." },
       { t: " to our RBI-approved manager. Offer valid 24 hours only!", flag: "Countdown pressure to stop you thinking." },
+      { t: " Contact: Mr. Rana Pratap Singh, KBC Head Office 🙏" },
     ],
     explanation: "The KBC lottery scam has cheated thousands. If you must pay to receive a prize, it's a scam.",
   },
@@ -264,6 +266,139 @@ export const CURATED: Curated[] = [
     ],
     explanation: "This is the one that matters. Stopping BP medicine without a doctor can cause a stroke. Misinformation isn't funny when it reaches the people you love.",
   },
+
+  // ───────── Explore: Society group ─────────
+  {
+    id: "s-water",
+    day: 0,
+    group: "society",
+    sender: "guptaJi",
+    isFake: true,
+    chunks: [
+      { t: "📢 IMPORTANT NOTICE 📢" },
+      { t: " Municipal water supply will be STOPPED for 5 days from tomorrow in whole city.", flag: "A city-wide 5-day cut would be announced officially, not via a forward with no date." },
+      { t: " Store water in all buckets tonight itself!!", flag: "Panic instruction designed to make everyone act before checking." },
+      { t: " Info from my friend in Jal Board.", flag: "'My friend in the department' — unverifiable source." },
+      { t: " Regards, Managing Committee" },
+    ],
+    explanation: "Real supply cuts come with a date, an area and an official notice. Panic-hoarding causes the shortage it predicts.",
+  },
+  {
+    id: "s-gang",
+    day: 0,
+    group: "society",
+    sender: "kapoorAunty",
+    isFake: true,
+    chunks: [
+      { t: "‼️ Police alert ‼️" },
+      { t: " A gang is ringing doorbells and playing a baby-crying sound to make ladies open the door.", flag: "A years-old viral hoax — police have repeatedly denied it." },
+      { t: " Commissioner office has confirmed.", flag: "Fake attribution with no name, date or official handle." },
+      { t: " Forward to all groups!! Pls be careful everyone 🙏🙏", flag: "Fear + forward request: built to spread, not to inform." },
+    ],
+    explanation: "Real police advisories are posted on official police handles. Fear-forwards like this one have circulated since 2017.",
+  },
+  {
+    id: "s-meeting",
+    day: 0,
+    group: "society",
+    sender: "guptaJi",
+    isFake: false,
+    chunks: [
+      { t: "Dear Residents," },
+      { t: " the Annual General Meeting is on Sunday 28th at 6 PM in the clubhouse." },
+      { t: " Agenda: lift repair quotes and the new parking stickers." },
+      { t: " Minutes will be shared here after the meeting. Regards, Managing Committee" },
+    ],
+    explanation: "Real: specific date, place, agenda and a known sender. Boring is often a good sign.",
+  },
+
+  // ───────── Explore: College batch group ─────────
+  {
+    id: "c-crypto",
+    day: 0,
+    group: "college",
+    sender: "bunty",
+    isFake: true,
+    chunks: [
+      { t: "Bro this coin is going 100x by Friday 🚀🚀", flag: "Nobody can promise 100x by a date — that's a pump-and-dump pitch." },
+      { t: " Guaranteed returns, zero risk.", flag: "'Guaranteed' + 'zero risk' — the two biggest investment red flags." },
+      { t: " Join my VIP Telegram for ₹999 only, only 10 seats left.", flag: "Paid 'VIP' group + fake scarcity = the actual scam." },
+      { t: " Bro trust me 🙏" },
+    ],
+    explanation: "Guaranteed returns don't exist. The person selling the 'tip' is usually the one making money.",
+  },
+  {
+    id: "c-job",
+    day: 0,
+    group: "college",
+    sender: "vicky",
+    isFake: true,
+    chunks: [
+      { t: "GUYS I GOT SELECTED 😭🙏" },
+      { t: " Work-from-home data entry job, ₹45,000/month, no interview needed!", flag: "High pay + no interview for data entry is too good to be true." },
+      { t: " Just pay ₹2,500 refundable registration fee to confirm the offer letter.", flag: "Real employers never charge you to join." },
+      { t: " HR said reply within 2 hours.", flag: "Deadline pressure so you don't verify the company." },
+    ],
+    explanation: "Fake job offers that ask for a 'registration fee' are among the most common scams targeting graduates.",
+  },
+  {
+    id: "c-hackathon",
+    day: 0,
+    group: "college",
+    sender: "vicky",
+    isFake: false,
+    chunks: [
+      { t: "Anyone free next weekend?" },
+      { t: " Our college alumni cell is hosting a free resume review session," },
+      { t: " Saturday 11 AM on the official alumni portal — link is on the college website, not here." },
+      { t: " Pls register if you're job hunting 🙏" },
+    ],
+    explanation: "Real: free, specific, and it points you to the official site instead of a random link.",
+  },
+
+  // ───────── Explore: Office group ─────────
+  {
+    id: "o-giftcard",
+    day: 0,
+    group: "office",
+    sender: "bossSir",
+    isFake: true,
+    chunks: [
+      { t: "Fwd from CEO: I'm in a board meeting, can't talk." },
+      { t: " Need 10 Amazon gift cards of ₹5,000 for a client urgently.", flag: "The classic CEO gift-card phishing scam." },
+      { t: " Buy them and send the codes to me on this new number, will reimburse.", flag: "'New number' + send codes = a scammer impersonating the boss." },
+      { t: " Keep it confidential.", flag: "Secrecy request so nobody double-checks." },
+    ],
+    explanation: "Executives never ask staff to buy gift cards. Verify on a known channel before doing anything.",
+  },
+  {
+    id: "o-tax",
+    day: 0,
+    group: "office",
+    sender: "bossSir",
+    isFake: true,
+    chunks: [
+      { t: "⚠️ New rule from next month:" },
+      { t: " 30% extra tax on salaries above ₹50,000 if you don't link PAN with this link 👉 update-pan-now.co", flag: "Tax changes come from official notifications, not WhatsApp links." },
+      { t: " Deadline tonight 11:59 PM!", flag: "Midnight deadline to rush you." },
+      { t: " Pls fill your bank details there.", flag: "A random link asking for bank details is phishing." },
+    ],
+    explanation: "Never enter bank or PAN details on links from forwards. Check the official income-tax portal directly.",
+  },
+  {
+    id: "o-holiday",
+    day: 0,
+    group: "office",
+    sender: "priyaHr",
+    isFake: false,
+    chunks: [
+      { t: "Hi team 🙂" },
+      { t: " the office will be closed on 1 January for New Year." },
+      { t: " The full 2027 holiday list is uploaded on the HR portal." },
+      { t: " Reach out to me directly for any questions. Thanks!" },
+    ],
+    explanation: "Real: from a known HR contact, and it points you to the internal portal instead of an outside link.",
+  },
 ];
 
 export function curatedToForward(c: Curated): Forward {
@@ -281,5 +416,10 @@ export function curatedForDay(day: number, exclude: string[] = []): Forward[] {
 
 /** Pool for daily / endless (no Nani special). */
 export function playablePool(): Forward[] {
-  return CURATED.filter((c) => c.day <= 5).map(curatedToForward);
+  return CURATED.filter((c) => c.day >= 1 && c.day <= 5).map(curatedToForward);
+}
+
+export function curatedForGroup(group: GroupId, exclude: string[] = []): Forward[] {
+  if (group === "family") return playablePool().filter((f) => !exclude.includes(f.id));
+  return CURATED.filter((c) => c.group === group && !exclude.includes(c.id)).map(curatedToForward);
 }

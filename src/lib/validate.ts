@@ -50,9 +50,8 @@ export function validateForward(
   return { ok: true, chunks, explanation: r.explanation.trim() };
 }
 
-const REPLY_SENDERS: CharacterId[] = ["badePapa", "pinkyBua", "mamaJi", "papa", "mummy", "rohan", "nani"];
-
-export function validateReply(raw: unknown): Omit<ReplyResult, "source"> | null {
+export function validateReply(raw: unknown, allowed: CharacterId[]): Omit<ReplyResult, "source"> | null {
+  const REPLY_SENDERS = allowed;
   if (!raw || typeof raw !== "object") return null;
   const r = raw as { playerMessage?: unknown; replies?: unknown };
   if (typeof r.playerMessage !== "string" || r.playerMessage.length > 280) return null;

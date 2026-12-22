@@ -1,4 +1,4 @@
-import type { CharacterId } from "./types";
+import type { CharacterId, GroupId } from "./types";
 
 export interface Character {
   id: CharacterId;
@@ -64,6 +64,54 @@ export const CAST: Record<CharacterId, Character> = {
     color: "#ff8f8f",
     persona:
       "Nani, turning 75. Sweet, trusts everyone, types slowly with many 🙏🌸. Does not understand English links. Loves Chintu more than anyone.",
+  },
+  guptaJi: {
+    id: "guptaJi",
+    name: "Gupta Ji (Secretary)",
+    emoji: "🧓",
+    color: "#f7a440",
+    persona:
+      "Gupta Ji, 60, housing society secretary. Posts 'IMPORTANT NOTICE' about everything, loves rules and police advisories, signs off 'Regards, Managing Committee'.",
+  },
+  kapoorAunty: {
+    id: "kapoorAunty",
+    name: "Kapoor Aunty",
+    emoji: "💅",
+    color: "#e26ab6",
+    persona:
+      "Mrs. Kapoor, 50, kitty-party queen of the society. Forwards every rumour within 4 seconds, adds 'Pls be careful everyone 🙏🙏'.",
+  },
+  bunty: {
+    id: "bunty",
+    name: "Bunty",
+    emoji: "🕶️",
+    color: "#53bdeb",
+    persona:
+      "Bunty, 24, college batchmate turned 'finance influencer'. Pushes crypto, stock tips and 'earn ₹5000 daily from home' links. Says 'bro trust me'.",
+  },
+  vicky: {
+    id: "vicky",
+    name: "Vicky",
+    emoji: "🎧",
+    color: "#a991f7",
+    persona:
+      "Vicky, 24, batchmate, unemployed and desperate for a job, falls for every fake job offer and internship link. Sarcastic but sweet.",
+  },
+  bossSir: {
+    id: "bossSir",
+    name: "Manager Sir",
+    emoji: "👔",
+    color: "#06cf9c",
+    persona:
+      "Manager Sir, 45, forwards 'motivational' posts and urgent-sounding policy messages at 11 PM. Hates being corrected in public, appreciates 'quick sync' DMs.",
+  },
+  priyaHr: {
+    id: "priyaHr",
+    name: "Priya (HR)",
+    emoji: "📋",
+    color: "#ffd279",
+    persona:
+      "Priya from HR, 30, keeps the office group 'professional 🙂', reminds people of policy, secretly relieved when someone flags phishing.",
   },
   you: {
     id: "you",
@@ -227,3 +275,73 @@ export function pickEnding(misinfo: number, harmony: number, buaBack: boolean, n
     ],
   };
 }
+
+export interface GroupConfig {
+  id: GroupId;
+  name: string;
+  emoji: string;
+  members: CharacterId[];
+  senders: CharacterId[];
+  theme: string;
+  /** who scolds rudeness / who laughs at memes / who spreads ignored fakes */
+  scold: CharacterId;
+  jester: CharacterId;
+  spreader: CharacterId;
+  blurb: string;
+}
+
+export const GROUPS: GroupConfig[] = [
+  {
+    id: "family",
+    name: "Sharma Parivaar 🙏",
+    emoji: "👨‍👩‍👧‍👦",
+    members: ["badePapa", "pinkyBua", "mamaJi", "papa", "mummy", "rohan", "nani"],
+    senders: ["badePapa", "pinkyBua", "mamaJi", "papa"],
+    theme: "a mix of family-group forwards: chain hoaxes, miracle home remedies, fake 'proud moment' facts, scam messages",
+    scold: "mummy",
+    jester: "rohan",
+    spreader: "papa",
+    blurb: "Home turf. Good morning flowers & haldi cures.",
+  },
+  {
+    id: "society",
+    name: "Green Valley Residents 🏘️",
+    emoji: "🏘️",
+    members: ["guptaJi", "kapoorAunty", "papa", "mummy"],
+    senders: ["guptaJi", "kapoorAunty"],
+    theme:
+      "housing-society rumours: fake water/electricity cut notices, fake 'police advisory' about thief gangs (never name any community), fake parking fines, fake maintenance payment links, fake 'new society rules'",
+    scold: "guptaJi",
+    jester: "kapoorAunty",
+    spreader: "kapoorAunty",
+    blurb: "Police advisories, water cuts & aunty intel.",
+  },
+  {
+    id: "college",
+    name: "Batch of 2019 😎",
+    emoji: "🎓",
+    members: ["bunty", "vicky", "rohan"],
+    senders: ["bunty", "vicky"],
+    theme:
+      "get-rich-quick and career scams aimed at young people: 'guaranteed' crypto/stock tips, fake job offers asking for registration fees, fake internship links, 'earn ₹5000 daily from home', fake exam paper leaks",
+    scold: "vicky",
+    jester: "rohan",
+    spreader: "vicky",
+    blurb: "Crypto bros, fake jobs & 'bro trust me'.",
+  },
+  {
+    id: "office",
+    name: "Team Synergy 🚀",
+    emoji: "💼",
+    members: ["bossSir", "priyaHr"],
+    senders: ["bossSir", "priyaHr"],
+    theme:
+      "workplace misinformation and phishing: 'CEO urgently needs gift cards', fake HR policy changes, fake 'new salary tax rule' forwards, fake layoff rumours, suspicious 'update your payroll details' links",
+    scold: "priyaHr",
+    jester: "priyaHr",
+    spreader: "bossSir",
+    blurb: "Phishing, fake policies & 11 PM 'urgent' pings.",
+  },
+];
+
+export const groupById = (id?: string) => GROUPS.find((g) => g.id === id) ?? GROUPS[0];

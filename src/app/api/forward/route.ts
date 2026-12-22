@@ -1,8 +1,8 @@
 import { allowAI, clientIp, llmJSON } from "@/lib/llm";
-import { CAST, DAYS } from "@/lib/story";
-import { curatedForDay, playablePool } from "@/lib/forwards";
+import { CAST, DAYS, groupById } from "@/lib/story";
+import { curatedForDay, curatedForGroup, playablePool } from "@/lib/forwards";
 import { validateForward } from "@/lib/validate";
-import type { Forward } from "@/lib/types";
+import type { CharacterId, Forward, GroupId } from "@/lib/types";
 
 const BATCH = 3;
 const POOL_MAX = 40;
@@ -23,10 +23,10 @@ Rules:
  * Shared pool of validated AI forwards, per day theme. Lives as long as the
  * server instance stays warm, so many players share one generation call.
  */
-const g = globalThis as unknown as { __fwdPool?: Map<number, Forward[]> };
-const pool: Map<number, Forward[]> = (g.__fwdPool ??= new Map());
+const g = globalThis as unknown as { __fwdPool?: Map<string, Forward[]> };
+const pool: Map<string, Forward[]> = (g.__fwdPool ??= new Map());
 
-function fromPool(day: number, exclude: string[], wantFake: boolean): Forward | undefined {
+function fromPool(day: string, exclude: string[], wantFake: boolean): Forward | undefined {
   const list = (pool.get(day) ?? []).filter((f) => !exclude.includes(f.id));
   if (!list.length) return undefined;
   const pref = list.filter((f) => f.isFake === wantFake);
@@ -34,15 +34,18 @@ function fromPool(day: number, exclude: string[], wantFake: boolean): Forward | 
   return pickFrom[Math.floor(Math.random() * pickFrom.length)];
 }
 
-async function generateBatch(dayNum: number, recent: string[]): Promise<{ added: number; provider?: string }> {
-  const dayCfg = DAYS.find((d) => d.day === dayNum)!;
+type Spec = { key: string; theme: string; senders: CharacterId[] };
+
+async function generateBatch(spec: Spec, recent: string[]): Promise<{ added: number; provider?: string }> {
+  const dayCfg = spec;
+  const dayNum = spec.key;
   // Mix of fakes and reals so players can't just debunk everything (~2 fake : 1 real)
   const pattern = Array.from({ length: BATCH }, (_, i) => (i === 0 ? true : Math.random() < 0.6));
   const senders = pattern.map(() => dayCfg.senders[Math.floor(Math.random() * dayCfg.senders.length)]);
   const existing = (pool.get(dayNum) ?? []).map((f) => f.chunks.map((c) => c.t).join(""));
   const avoid = [...recent, ...existing].slice(-12);
 
-  const user = `Theme for today: ${dayCfg.theme}.
+  const user = `Theme: ${dayCfg.theme}.
 Write ${BATCH} forwards, in this order:
 ${pattern.map((fake, i) => `${i + 1}. ${fake ? "FAKE (2-4 red flags)" : "REAL / harmless (zero flags)"} — sent by ${CAST[senders[i]].persona}`).join("\n")}
 Do not repeat these existing forwards:\n${avoid.map((r) => "- " + r.slice(0, 120)).join("\n") || "(none)"}`;
@@ -75,29 +78,41 @@ Do not repeat these existing forwards:\n${avoid.map((r) => "- " + r.slice(0, 120
 }
 
 export async function POST(req: Request) {
-  let body: { day?: number; wantFake?: boolean; recent?: string[]; exclude?: string[] } = {};
+  let body: { day?: number; group?: GroupId; wantFake?: boolean; recent?: string[]; exclude?: string[] } = {};
   try {
     body = await req.json();
   } catch {}
 
-  const dayCfg = DAYS.find((d) => d.day === body.day && d.day <= 5) ?? DAYS[Math.floor(Math.random() * 5)];
   const wantFake = body.wantFake ?? Math.random() < 0.7;
   const recent = (body.recent ?? []).slice(-8).map((s) => String(s).slice(0, 400));
   const exclude = (body.exclude ?? []).map(String);
 
+  // Explore mode groups (society / college / office) have their own theme & cast.
+  let spec: Spec;
+  let curated: () => Forward[];
+  if (body.group && body.group !== "family") {
+    const grp = groupById(body.group);
+    spec = { key: `g:${grp.id}`, theme: grp.theme, senders: grp.senders };
+    curated = () => curatedForGroup(grp.id, exclude);
+  } else {
+    const dayCfg = DAYS.find((d) => d.day === body.day && d.day <= 5) ?? DAYS[Math.floor(Math.random() * 5)];
+    spec = { key: `d:${dayCfg.day}`, theme: dayCfg.theme, senders: dayCfg.senders };
+    curated = () => curatedForDay(dayCfg.day, exclude);
+  }
+
   // 1) Serve from the shared pool — no AI call.
-  let fwd = fromPool(dayCfg.day, exclude, wantFake);
+  let fwd = fromPool(spec.key, exclude, wantFake);
   if (fwd) return Response.json({ forward: fwd, provider: "pool" });
 
   // 2) One AI call generates a batch of 3 for everyone.
   if (allowAI(clientIp(req))) {
-    const { provider } = await generateBatch(dayCfg.day, recent);
-    fwd = fromPool(dayCfg.day, exclude, wantFake);
+    const { provider } = await generateBatch(spec, recent);
+    fwd = fromPool(spec.key, exclude, wantFake);
     if (fwd) return Response.json({ forward: fwd, provider });
   }
 
   // 3) Curated fallback — the game always works.
-  let list = curatedForDay(dayCfg.day, exclude);
+  let list = curated();
   if (!list.length) list = playablePool().filter((f) => !exclude.includes(f.id));
   if (!list.length) list = playablePool();
   const pref = list.filter((f) => f.isFake === wantFake);

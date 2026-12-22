@@ -46,7 +46,13 @@ In the golden ending, Papa forwards *your* scam warning to his office group, and
 ## Modes
 - **📖 Story**: the 7-day arc above.
 - **📅 Daily Check**: the same 5 forwards for everyone each day (date-seeded), with a Wordle-style 🟩🟨🟥 share card.
-- **♾️ Endless**: an infinite stream of AI-generated forwards. Fakes spread faster every 4 rounds. Chase your high score.
+- **♾️ Endless: explore 4 groups.** It opens as a WhatsApp chat list. Survive 4 forwards in a group to get added to the next one, and your meters carry over:
+  - 👨‍👩‍👧‍👦 **Sharma Parivaar**: good-morning flowers, haldi cures, WhatsApp University
+  - 🏘️ **Green Valley Residents** (housing society): fake water cuts, "police advisories", payment links
+  - 🎓 **Batch of 2019** (college friends): "guaranteed" crypto tips, fake job offers with registration fees
+  - 💼 **Team Synergy** (office): CEO gift-card phishing, fake tax rules, payroll links
+
+  Each group has its own cast, its own kind of fake, and its own AI theme. Fakes spread faster the longer you survive.
 
 ## AI mode
 AI does two jobs in the game:
@@ -72,7 +78,9 @@ Every AI-generated forward must pass `src/lib/validate.ts` before it's playable:
 - 2–8 chunks, 60–650 characters, and an explanation present
 - a novelty check rejects anything that overlaps more than 60% with the last 8 forwards
 
-If the output fails, the game retries once. If it fails again, or no API key is configured, the game falls back to **19 hand-written forwards** (`src/lib/forwards.ts`). So the game always works, even with AI down.
+If the output fails, or no API key is configured, the game falls back to **28 hand-written forwards** (`src/lib/forwards.ts`), which follow the same rules. So the game always works, even with AI down.
+
+**Puzzle file:** [`puzzles.json`](./puzzles.json) contains every hand-written puzzle with its red flags and explanations, plus the rules above. It's also served live at `/api/puzzles`.
 
 ### Scoring
 - 🚩 +10 per correct flag, −5 per false alarm, +20 for the right call (debunk a fake, or leave a true message alone)

@@ -1,0 +1,719 @@
+{
+    "game": "Forwarded Many Times",
+    "howPuzzlesWork": "Each forward is split into chunks. Chunks with a `flag` are red flags (with the reason shown to the player). Players tap the chunks they think are red flags, then choose how to reply.",
+    "aiPuzzleRules": [
+        "isFake must match what the game requested",
+        "fake forwards: 2-4 flagged chunks AND at least one innocent chunk",
+        "real forwards: zero flagged chunks",
+        "2-8 chunks, 60-650 characters total, explanation required",
+        "rejected if >60% word overlap with the last 8 forwards",
+        "invalid output -> retry once -> fall back to this curated set"
+    ],
+    "count": 28,
+    "puzzles": [
+        {
+            "id": "d1-gm",
+            "chapter": "Story day 1",
+            "sender": "badePapa",
+            "isFake": false,
+            "chunks": [
+                {
+                    "text": "\ud83c\udf38\ud83c\udf1e Good Morning Ji \ud83c\udf1e\ud83c\udf38",
+                    "redFlag": null
+                },
+                {
+                    "text": "Wishing all family members a blessed Tuesday.",
+                    "redFlag": null
+                },
+                {
+                    "text": "Drink water, take your medicines on time, and call your parents today. \ud83d\ude4f",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "Harmless \u2014 and honestly sweet. Not every forward needs a fact-check. A \ud83d\udc4d keeps the peace."
+        },
+        {
+            "id": "d1-charge",
+            "chapter": "Story day 1",
+            "sender": "badePapa",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "\u26a0\ufe0f VERY URGENT \u26a0\ufe0f",
+                    "redFlag": null
+                },
+                {
+                    "text": "From tomorrow WhatsApp will charge \u20b91 for every Good Morning image!!",
+                    "redFlag": "No source \u2014 and WhatsApp has never charged per message."
+                },
+                {
+                    "text": "Message is from Mark Zuckerberg himself.",
+                    "redFlag": "Fake authority. Zuckerberg isn't messaging your family group."
+                },
+                {
+                    "text": "Forward this to 10 groups and your account stays FREE forever.",
+                    "redFlag": "Chain-letter bait \u2014 'forward to 10 groups' is the classic hoax tell."
+                },
+                {
+                    "text": "\ud83d\ude4f Jai Shree Krishna",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "A years-old chain hoax. Real policy changes come from official announcements, not 'forward to 10 groups'."
+        },
+        {
+            "id": "d1-mars",
+            "chapter": "Story day 1",
+            "sender": "badePapa",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "\ud83d\udd34 Tonight at 12:30 AM, Mars will look as BIG as the Moon!",
+                    "redFlag": "Mars never looks Moon-sized from Earth \u2014 this hoax has circulated since 2003."
+                },
+                {
+                    "text": "Happens only once in 75 years.",
+                    "redFlag": "Made-up rarity to create urgency."
+                },
+                {
+                    "text": "NASA confirmed.",
+                    "redFlag": "'NASA confirmed' with no link or date."
+                },
+                {
+                    "text": "Wake up the kids, don't miss!! \ud83c\udf15\ud83d\udd34",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "Mars at its closest is still a bright dot. The 'two moons' hoax returns every few years."
+        },
+        {
+            "id": "d2-hotwater",
+            "chapter": "Story day 2",
+            "sender": "pinkyBua",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "Doctors in Japan have PROVED",
+                    "redFlag": "'Doctors in Japan' \u2014 vague, unnamed source."
+                },
+                {
+                    "text": "that drinking hot water every 15 minutes kills all viruses in the throat \ud83e\udda0\ud83d\udd25.",
+                    "redFlag": "No drink kills viruses inside your body \u2014 that's not how infections work."
+                },
+                {
+                    "text": "Hospitals don't want you to know this!!",
+                    "redFlag": "'They don't want you to know' \u2014 a conspiracy hook, not evidence."
+                },
+                {
+                    "text": "Share with everyone you love \u2764\ufe0f",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "Warm water is soothing, but it doesn't kill viruses. Fake cures make people skip real treatment."
+        },
+        {
+            "id": "d2-onion",
+            "chapter": "Story day 2",
+            "sender": "pinkyBua",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "Old Nani nuskha \ud83e\uddc5:",
+                    "redFlag": null
+                },
+                {
+                    "text": "keep a cut onion in your socks overnight and it pulls out fever and toxins by morning.",
+                    "redFlag": "Onions can't absorb fever or 'toxins' through your feet."
+                },
+                {
+                    "text": "100% guaranteed, no side effects!!!",
+                    "redFlag": "'100% guaranteed' \u2014 real medicine never promises that."
+                },
+                {
+                    "text": "Forwarded as received. \ud83d\ude4f",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "No study supports onion-sock detox. A high fever needs a doctor, not a vegetable."
+        },
+        {
+            "id": "d2-camp",
+            "chapter": "Story day 2",
+            "sender": "pinkyBua",
+            "isFake": false,
+            "chunks": [
+                {
+                    "text": "\ud83d\udce2 Free BP & sugar check-up camp",
+                    "redFlag": null
+                },
+                {
+                    "text": "this Sunday 9 AM\u20131 PM at Shanti Nagar community hall,",
+                    "redFlag": null
+                },
+                {
+                    "text": "organised by the Residents' Welfare Association with City Hospital.",
+                    "redFlag": null
+                },
+                {
+                    "text": "Bring your old reports. \ud83d\ude4f",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "Real. Specific time, place and organiser you can verify \u2014 that's what a genuine notice looks like."
+        },
+        {
+            "id": "d2-haldi",
+            "chapter": "Story day 2",
+            "sender": "pinkyBua",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "Good news for all mothers \ud83d\udc9b\ud83d\ude4f",
+                    "redFlag": null
+                },
+                {
+                    "text": "Haldi doodh at night = no need of any vaccine ever!",
+                    "redFlag": "Turmeric milk is nice, but it does not replace vaccines."
+                },
+                {
+                    "text": "My friend's cousin is a nurse, she told.",
+                    "redFlag": "A friend's cousin's nurse \u2014 a source chain you can't verify."
+                },
+                {
+                    "text": "Share before it is DELETED!!",
+                    "redFlag": "'Share before deleted' \u2014 urgency bait."
+                }
+            ],
+            "explanation": "Haldi has some anti-inflammatory compounds, but no food replaces a vaccine."
+        },
+        {
+            "id": "d3-unesco",
+            "chapter": "Story day 3",
+            "sender": "mamaJi",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "Proud moment \ud83c\uddee\ud83c\uddf3\ud83c\uddee\ud83c\uddf3",
+                    "redFlag": null
+                },
+                {
+                    "text": "UNESCO has declared our national anthem the BEST ANTHEM IN THE WORLD!",
+                    "redFlag": "UNESCO doesn't rank national anthems \u2014 this hoax has circulated since 2008."
+                },
+                {
+                    "text": "Just a few minutes ago.",
+                    "redFlag": "'Just a few minutes ago' \u2014 no date, recycled for years."
+                },
+                {
+                    "text": "Every Indian must forward this, if you are a true patriot.",
+                    "redFlag": "Guilt-tripping: 'if you are a true patriot' pressures you to share."
+                }
+            ],
+            "explanation": "UNESCO has denied this repeatedly. You can love your anthem without a fake award."
+        },
+        {
+            "id": "d3-om",
+            "chapter": "Story day 3",
+            "sender": "mamaJi",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "Om Namah Shivaya \ud83d\ude4f Must watch!",
+                    "redFlag": null
+                },
+                {
+                    "text": "NASA recorded the sound of the Sun \ud83c\udf1e and it is exactly OM \ud83d\udd49\ufe0f!",
+                    "redFlag": "NASA's 'sun sounds' are sonified data \u2014 they don't say anything."
+                },
+                {
+                    "text": "Scientists are shocked.",
+                    "redFlag": "'Scientists are shocked' \u2014 which scientists?"
+                },
+                {
+                    "text": "Video below \ud83d\udc47 (audio may not play on your phone)",
+                    "redFlag": "A convenient excuse for why you can't check the proof."
+                }
+            ],
+            "explanation": "NASA has published solar 'sounds' made by converting data to audio. None of them say Om."
+        },
+        {
+            "id": "d3-chandrayaan",
+            "chapter": "Story day 3",
+            "sender": "mamaJi",
+            "isFake": false,
+            "chunks": [
+                {
+                    "text": "\ud83d\ude80 Did you know?",
+                    "redFlag": null
+                },
+                {
+                    "text": "Chandrayaan-3 landed near the Moon's south pole on 23 August 2023,",
+                    "redFlag": null
+                },
+                {
+                    "text": "making India the first country to land in that region.",
+                    "redFlag": null
+                },
+                {
+                    "text": "23 August is now celebrated as National Space Day. \ud83c\uddee\ud83c\uddf3",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "True \u2014 confirmed by ISRO. Pride is great when the facts are right. Debunking true news costs you trust."
+        },
+        {
+            "id": "d3-chip",
+            "chapter": "Story day 3",
+            "sender": "mamaJi",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "New currency notes have a GPS NANO CHIP",
+                    "redFlag": null
+                },
+                {
+                    "text": "that can be tracked by satellite even 120 m under the ground!",
+                    "redFlag": "A paper note can't hold a satellite-tracked chip \u2014 the RBI denied it."
+                },
+                {
+                    "text": "RBI governor confirmed on TV.",
+                    "redFlag": "Fake attribution to an official, with no clip or date."
+                },
+                {
+                    "text": "Very good step for black money. Forward to all!!",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "The 'GPS chip in notes' story went viral in 2016 and was officially denied."
+        },
+        {
+            "id": "d4-electricity",
+            "chapter": "Story day 4",
+            "sender": "papa",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "Dear Customer, your electricity will be DISCONNECTED tonight at 9:30 PM",
+                    "redFlag": "Utilities don't threaten same-night cuts over WhatsApp."
+                },
+                {
+                    "text": "because your previous month bill was not updated.",
+                    "redFlag": null
+                },
+                {
+                    "text": "Please immediately contact our electricity officer 98XXXXXX21",
+                    "redFlag": "A personal mobile number instead of an official helpline."
+                },
+                {
+                    "text": "Thank you.",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "A classic scam: panic + a personal number. Real bills are checked on the official app or website."
+        },
+        {
+            "id": "d4-kbc",
+            "chapter": "Story day 4",
+            "sender": "papa",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "\ud83c\udf89 Congratulations! Your WhatsApp number has won \u20b925,00,000 in KBC Lucky Draw!",
+                    "redFlag": "You can't win a lottery you never entered."
+                },
+                {
+                    "text": "To claim, send a processing fee of \u20b912,500",
+                    "redFlag": "Real prizes never ask you to pay first."
+                },
+                {
+                    "text": "to our RBI-approved manager. Offer valid 24 hours only!",
+                    "redFlag": "Countdown pressure to stop you thinking."
+                },
+                {
+                    "text": "Contact: Mr. Rana Pratap Singh, KBC Head Office \ud83d\ude4f",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "The KBC lottery scam has cheated thousands. If you must pay to receive a prize, it's a scam."
+        },
+        {
+            "id": "d4-otp",
+            "chapter": "Story day 4",
+            "sender": "papa",
+            "isFake": false,
+            "chunks": [
+                {
+                    "text": "\ud83d\udd12 Important from the bank:",
+                    "redFlag": null
+                },
+                {
+                    "text": "We will NEVER ask for your OTP, PIN or password on call, SMS or WhatsApp.",
+                    "redFlag": null
+                },
+                {
+                    "text": "If anyone asks, it is fraud. Report it on the national cyber-crime helpline 1930.",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "Real advice. 1930 is India's national cyber-fraud helpline. This one's worth forwarding!"
+        },
+        {
+            "id": "d4-kyc",
+            "chapter": "Story day 4",
+            "sender": "papa",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "Sir your SIM KYC is expired \ud83d\udeab",
+                    "redFlag": null
+                },
+                {
+                    "text": "SIM will be BLOCKED in 2 hours.",
+                    "redFlag": "A fake deadline to make you panic."
+                },
+                {
+                    "text": "Download 'QuickSupport' app and share the code with our executive.",
+                    "redFlag": "Screen-sharing apps let scammers control your phone."
+                },
+                {
+                    "text": "\u2014 Customer Care",
+                    "redFlag": "No company name \u2014 just 'Customer Care'."
+                }
+            ],
+            "explanation": "Telecom companies never ask you to install remote-access apps. This is how bank accounts get emptied."
+        },
+        {
+            "id": "d5-tick",
+            "chapter": "Story day 5",
+            "sender": "mamaJi",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "\u203c\ufe0f NEW WHATSAPP RULES from tomorrow \u203c\ufe0f",
+                    "redFlag": null
+                },
+                {
+                    "text": "All calls will be recorded and all messages monitored by the government.",
+                    "redFlag": "WhatsApp messages are end-to-end encrypted \u2014 this hoax has done the rounds for years."
+                },
+                {
+                    "text": "3 blue ticks \u2714\u2714\u2714 = govt has seen your message. 1 blue 2 red = action will be taken.",
+                    "redFlag": "Made-up tick colours \u2014 WhatsApp has no red ticks."
+                },
+                {
+                    "text": "Don't send anything about politics. Inform everyone!",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "Fact-checkers and the government's own fact-check unit have called this fake many times."
+        },
+        {
+            "id": "d5-quote",
+            "chapter": "Story day 5",
+            "sender": "pinkyBua",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "See what THIS leader said \ud83d\ude21:",
+                    "redFlag": null
+                },
+                {
+                    "text": "'Middle class people should stop eating vegetables to save money.'",
+                    "redFlag": "No date, no video, no record \u2014 just a quote in quotation marks."
+                },
+                {
+                    "text": "Shared by a senior journalist.",
+                    "redFlag": "An unnamed 'senior journalist'."
+                },
+                {
+                    "text": "Shame! Forward so the whole country knows!!",
+                    "redFlag": "Outrage + forward request \u2014 built to make you angry first, think later."
+                }
+            ],
+            "explanation": "Fake quotes are the fastest way to start a family fight. If there's no clip or record, don't trust it."
+        },
+        {
+            "id": "d5-voter",
+            "chapter": "Story day 5",
+            "sender": "mamaJi",
+            "isFake": false,
+            "chunks": [
+                {
+                    "text": "\ud83d\uddf3\ufe0f Voter ID enrolment & correction camp",
+                    "redFlag": null
+                },
+                {
+                    "text": "this Saturday 10 AM\u20134 PM at Municipal School No. 3.",
+                    "redFlag": null
+                },
+                {
+                    "text": "Bring Aadhaar and address proof. You can also apply online on the official voters' portal.",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "A genuine, specific, verifiable civic notice. Not every political-ish message is fake."
+        },
+        {
+            "id": "d6-bp",
+            "chapter": "Story day 6",
+            "sender": "nani",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "Beta read this \ud83d\ude4f\ud83c\udf38",
+                    "redFlag": null
+                },
+                {
+                    "text": "Ayurveda doctor says drink lauki juice with amla every morning",
+                    "redFlag": null
+                },
+                {
+                    "text": "and you can STOP your BP tablets in 7 days.",
+                    "redFlag": "Stopping BP medicine suddenly can be dangerous \u2014 only a doctor can change it."
+                },
+                {
+                    "text": "English medicines are slow poison, pharma companies are hiding this.",
+                    "redFlag": "'Pharma is hiding the cure' \u2014 a conspiracy, not evidence."
+                },
+                {
+                    "text": "Dr. Sharma (Gold Medalist) \ud83e\udd47",
+                    "redFlag": "An unverifiable credential added for authority."
+                },
+                {
+                    "text": "Nani is trying from today \u2764\ufe0f",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "This is the one that matters. Stopping BP medicine without a doctor can cause a stroke. Misinformation isn't funny when it reaches the people you love."
+        },
+        {
+            "id": "s-water",
+            "chapter": "Explore: society",
+            "sender": "guptaJi",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "\ud83d\udce2 IMPORTANT NOTICE \ud83d\udce2",
+                    "redFlag": null
+                },
+                {
+                    "text": "Municipal water supply will be STOPPED for 5 days from tomorrow in whole city.",
+                    "redFlag": "A city-wide 5-day cut would be announced officially, not via a forward with no date."
+                },
+                {
+                    "text": "Store water in all buckets tonight itself!!",
+                    "redFlag": "Panic instruction designed to make everyone act before checking."
+                },
+                {
+                    "text": "Info from my friend in Jal Board.",
+                    "redFlag": "'My friend in the department' \u2014 unverifiable source."
+                },
+                {
+                    "text": "Regards, Managing Committee",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "Real supply cuts come with a date, an area and an official notice. Panic-hoarding causes the shortage it predicts."
+        },
+        {
+            "id": "s-gang",
+            "chapter": "Explore: society",
+            "sender": "kapoorAunty",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "\u203c\ufe0f Police alert \u203c\ufe0f",
+                    "redFlag": null
+                },
+                {
+                    "text": "A gang is ringing doorbells and playing a baby-crying sound to make ladies open the door.",
+                    "redFlag": "A years-old viral hoax \u2014 police have repeatedly denied it."
+                },
+                {
+                    "text": "Commissioner office has confirmed.",
+                    "redFlag": "Fake attribution with no name, date or official handle."
+                },
+                {
+                    "text": "Forward to all groups!! Pls be careful everyone \ud83d\ude4f\ud83d\ude4f",
+                    "redFlag": "Fear + forward request: built to spread, not to inform."
+                }
+            ],
+            "explanation": "Real police advisories are posted on official police handles. Fear-forwards like this one have circulated since 2017."
+        },
+        {
+            "id": "s-meeting",
+            "chapter": "Explore: society",
+            "sender": "guptaJi",
+            "isFake": false,
+            "chunks": [
+                {
+                    "text": "Dear Residents,",
+                    "redFlag": null
+                },
+                {
+                    "text": "the Annual General Meeting is on Sunday 28th at 6 PM in the clubhouse.",
+                    "redFlag": null
+                },
+                {
+                    "text": "Agenda: lift repair quotes and the new parking stickers.",
+                    "redFlag": null
+                },
+                {
+                    "text": "Minutes will be shared here after the meeting. Regards, Managing Committee",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "Real: specific date, place, agenda and a known sender. Boring is often a good sign."
+        },
+        {
+            "id": "c-crypto",
+            "chapter": "Explore: college",
+            "sender": "bunty",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "Bro this coin is going 100x by Friday \ud83d\ude80\ud83d\ude80",
+                    "redFlag": "Nobody can promise 100x by a date \u2014 that's a pump-and-dump pitch."
+                },
+                {
+                    "text": "Guaranteed returns, zero risk.",
+                    "redFlag": "'Guaranteed' + 'zero risk' \u2014 the two biggest investment red flags."
+                },
+                {
+                    "text": "Join my VIP Telegram for \u20b9999 only, only 10 seats left.",
+                    "redFlag": "Paid 'VIP' group + fake scarcity = the actual scam."
+                },
+                {
+                    "text": "Bro trust me \ud83d\ude4f",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "Guaranteed returns don't exist. The person selling the 'tip' is usually the one making money."
+        },
+        {
+            "id": "c-job",
+            "chapter": "Explore: college",
+            "sender": "vicky",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "GUYS I GOT SELECTED \ud83d\ude2d\ud83d\ude4f",
+                    "redFlag": null
+                },
+                {
+                    "text": "Work-from-home data entry job, \u20b945,000/month, no interview needed!",
+                    "redFlag": "High pay + no interview for data entry is too good to be true."
+                },
+                {
+                    "text": "Just pay \u20b92,500 refundable registration fee to confirm the offer letter.",
+                    "redFlag": "Real employers never charge you to join."
+                },
+                {
+                    "text": "HR said reply within 2 hours.",
+                    "redFlag": "Deadline pressure so you don't verify the company."
+                }
+            ],
+            "explanation": "Fake job offers that ask for a 'registration fee' are among the most common scams targeting graduates."
+        },
+        {
+            "id": "c-hackathon",
+            "chapter": "Explore: college",
+            "sender": "vicky",
+            "isFake": false,
+            "chunks": [
+                {
+                    "text": "Anyone free next weekend?",
+                    "redFlag": null
+                },
+                {
+                    "text": "Our college alumni cell is hosting a free resume review session,",
+                    "redFlag": null
+                },
+                {
+                    "text": "Saturday 11 AM on the official alumni portal \u2014 link is on the college website, not here.",
+                    "redFlag": null
+                },
+                {
+                    "text": "Pls register if you're job hunting \ud83d\ude4f",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "Real: free, specific, and it points you to the official site instead of a random link."
+        },
+        {
+            "id": "o-giftcard",
+            "chapter": "Explore: office",
+            "sender": "bossSir",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "Fwd from CEO: I'm in a board meeting, can't talk.",
+                    "redFlag": null
+                },
+                {
+                    "text": "Need 10 Amazon gift cards of \u20b95,000 for a client urgently.",
+                    "redFlag": "The classic CEO gift-card phishing scam."
+                },
+                {
+                    "text": "Buy them and send the codes to me on this new number, will reimburse.",
+                    "redFlag": "'New number' + send codes = a scammer impersonating the boss."
+                },
+                {
+                    "text": "Keep it confidential.",
+                    "redFlag": "Secrecy request so nobody double-checks."
+                }
+            ],
+            "explanation": "Executives never ask staff to buy gift cards. Verify on a known channel before doing anything."
+        },
+        {
+            "id": "o-tax",
+            "chapter": "Explore: office",
+            "sender": "bossSir",
+            "isFake": true,
+            "chunks": [
+                {
+                    "text": "\u26a0\ufe0f New rule from next month:",
+                    "redFlag": null
+                },
+                {
+                    "text": "30% extra tax on salaries above \u20b950,000 if you don't link PAN with this link \ud83d\udc49 update-pan-now.co",
+                    "redFlag": "Tax changes come from official notifications, not WhatsApp links."
+                },
+                {
+                    "text": "Deadline tonight 11:59 PM!",
+                    "redFlag": "Midnight deadline to rush you."
+                },
+                {
+                    "text": "Pls fill your bank details there.",
+                    "redFlag": "A random link asking for bank details is phishing."
+                }
+            ],
+            "explanation": "Never enter bank or PAN details on links from forwards. Check the official income-tax portal directly."
+        },
+        {
+            "id": "o-holiday",
+            "chapter": "Explore: office",
+            "sender": "priyaHr",
+            "isFake": false,
+            "chunks": [
+                {
+                    "text": "Hi team \ud83d\ude42",
+                    "redFlag": null
+                },
+                {
+                    "text": "the office will be closed on 1 January for New Year.",
+                    "redFlag": null
+                },
+                {
+                    "text": "The full 2027 holiday list is uploaded on the HR portal.",
+                    "redFlag": null
+                },
+                {
+                    "text": "Reach out to me directly for any questions. Thanks!",
+                    "redFlag": null
+                }
+            ],
+            "explanation": "Real: from a known HR contact, and it points you to the internal portal instead of an outside link."
+        }
+    ]
+}
