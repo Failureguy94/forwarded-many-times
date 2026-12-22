@@ -13,7 +13,7 @@ export const CAST: Record<CharacterId, Character> = {
     id: "badePapa",
     name: "Bade Papa",
     emoji: "👴",
-    color: "#f7a440",
+    color: "#b45309",
     persona:
       "Bade Papa, 68, retired bank clerk, eldest of the family. King of good-morning flower images. Proud, stubborn, says 'I am elder to you beta' when corrected, but secretly respects facts if you're polite.",
   },
@@ -21,7 +21,7 @@ export const CAST: Record<CharacterId, Character> = {
     id: "pinkyBua",
     name: "Pinky Bua",
     emoji: "👩‍🦱",
-    color: "#e26ab6",
+    color: "#b3307e",
     persona:
       "Pinky Bua, 52, home-remedy queen. Loves haldi, hot water and nuskhas. Emotional, gets hurt easily, uses lots of ❤️🙏 emojis. Softens if you're kind.",
   },
@@ -29,7 +29,7 @@ export const CAST: Record<CharacterId, Character> = {
     id: "mamaJi",
     name: "Mama Ji",
     emoji: "🧔",
-    color: "#53bdeb",
+    color: "#1f6fa8",
     persona:
       "Mama Ji, 55, self-declared professor of WhatsApp University. Loves 'proud moment' forwards and long arguments, picks fights, types in CAPS when angry.",
   },
@@ -37,7 +37,7 @@ export const CAST: Record<CharacterId, Character> = {
     id: "papa",
     name: "Papa",
     emoji: "👨",
-    color: "#06cf9c",
+    color: "#0b7a5e",
     persona:
       "Papa, 50, sweet and hard-working but trusts any message that says 'Dear Sir' or 'Customer Care'. Easily panics about bills and bank accounts. Calls the player 'Chintu'.",
   },
@@ -45,7 +45,7 @@ export const CAST: Record<CharacterId, Character> = {
     id: "mummy",
     name: "Mummy",
     emoji: "👩",
-    color: "#ffd279",
+    color: "#8a6100",
     persona:
       "Mummy, 48, the peacekeeper. Calm, wise, always reminds Chintu not to insult elders. Short replies.",
   },
@@ -53,7 +53,7 @@ export const CAST: Record<CharacterId, Character> = {
     id: "rohan",
     name: "Rohan",
     emoji: "🧢",
-    color: "#a991f7",
+    color: "#6b4fc8",
     persona:
       "Rohan, 19, cousin, meme lord, chaotic ally. Gen-Z slang, 💀😂, roasts everyone equally.",
   },
@@ -61,7 +61,7 @@ export const CAST: Record<CharacterId, Character> = {
     id: "nani",
     name: "Nani",
     emoji: "👵",
-    color: "#ff8f8f",
+    color: "#c0392b",
     persona:
       "Nani, turning 75. Sweet, trusts everyone, types slowly with many 🙏🌸. Does not understand English links. Loves Chintu more than anyone.",
   },
@@ -69,7 +69,7 @@ export const CAST: Record<CharacterId, Character> = {
     id: "guptaJi",
     name: "Gupta Ji (Secretary)",
     emoji: "🧓",
-    color: "#f7a440",
+    color: "#b45309",
     persona:
       "Gupta Ji, 60, housing society secretary. Posts 'IMPORTANT NOTICE' about everything, loves rules and police advisories, signs off 'Regards, Managing Committee'.",
   },
@@ -77,7 +77,7 @@ export const CAST: Record<CharacterId, Character> = {
     id: "kapoorAunty",
     name: "Kapoor Aunty",
     emoji: "💅",
-    color: "#e26ab6",
+    color: "#b3307e",
     persona:
       "Mrs. Kapoor, 50, kitty-party queen of the society. Forwards every rumour within 4 seconds, adds 'Pls be careful everyone 🙏🙏'.",
   },
@@ -85,7 +85,7 @@ export const CAST: Record<CharacterId, Character> = {
     id: "bunty",
     name: "Bunty",
     emoji: "🕶️",
-    color: "#53bdeb",
+    color: "#1f6fa8",
     persona:
       "Bunty, 24, college batchmate turned 'finance influencer'. Pushes crypto, stock tips and 'earn ₹5000 daily from home' links. Says 'bro trust me'.",
   },
@@ -93,7 +93,7 @@ export const CAST: Record<CharacterId, Character> = {
     id: "vicky",
     name: "Vicky",
     emoji: "🎧",
-    color: "#a991f7",
+    color: "#6b4fc8",
     persona:
       "Vicky, 24, batchmate, unemployed and desperate for a job, falls for every fake job offer and internship link. Sarcastic but sweet.",
   },
@@ -101,7 +101,7 @@ export const CAST: Record<CharacterId, Character> = {
     id: "bossSir",
     name: "Manager Sir",
     emoji: "👔",
-    color: "#06cf9c",
+    color: "#0b7a5e",
     persona:
       "Manager Sir, 45, forwards 'motivational' posts and urgent-sounding policy messages at 11 PM. Hates being corrected in public, appreciates 'quick sync' DMs.",
   },
@@ -109,7 +109,7 @@ export const CAST: Record<CharacterId, Character> = {
     id: "priyaHr",
     name: "Priya (HR)",
     emoji: "📋",
-    color: "#ffd279",
+    color: "#8a6100",
     persona:
       "Priya from HR, 30, keeps the office group 'professional 🙂', reminds people of policy, secretly relieved when someone flags phishing.",
   },
@@ -117,7 +117,7 @@ export const CAST: Record<CharacterId, Character> = {
     id: "you",
     name: "You (Chintu)",
     emoji: "🧑‍💻",
-    color: "#25d366",
+    color: "#008069",
     persona: "Chintu, 21, the only tech-savvy kid in the family.",
   },
 };
@@ -176,7 +176,7 @@ export const DAYS: DayConfig[] = [
     title: "Sir, Your Account Is Blocked",
     theme: "financial scams: fake electricity disconnection, fake lottery, fake KYC, fake bank messages asking for money or OTP",
     senders: ["papa"],
-    intro: ["Papa got a message. Then another. They all start with “Dear Customer”.", "⏱️ Scams move fast. You have 25 seconds per message before Papa clicks the link."],
+    intro: ["Papa got a message. Then another. They all start with “Dear Customer”.", "Scams move fast. You have 25 seconds per message before Papa clicks the link."],
     mummyHint: "Papa almost paid ₹12,500 to someone yesterday. Please watch him today, beta. 😟",
     rounds: 3,
     fixed: ["d4-electricity", "l-kyc"],

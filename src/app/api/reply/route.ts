@@ -17,11 +17,14 @@ const TONE_DESC: Record<Tone, string> = {
   enrolled: "saying he checked the page, it is genuine, and he filled it",
 };
 
+/** Tones in which Chintu tells the group the message is false. */
+const DEBUNKS: Tone[] = ["polite", "savage", "meme", "links"];
+
 const SYSTEM = `You voice the members of an Indian WhatsApp group in "Forwarded Many Times", a game about stopping fake forwards.
 The player is Chintu (21). Write short, funny, realistic Hinglish WhatsApp messages with emojis. Max 160 characters each.
-Never name real politicians, parties, religions or communities.
+Never name real politicians, parties, religions or communities, and never use political insults (like "anti-national").
 Output ONLY JSON: {"playerMessage": string, "replies": [{"from": <member id from the list given>, "text": string}], "meme": {"template": <template id>, "top": string, "bottom": string} | null}
-- playerMessage: what Chintu sends, in the requested tone. If he caught real red flags, a debunk should cite them specifically; if he caught none, the debunk is vague and weak.
+- playerMessage: what Chintu sends, in the requested tone. In a debunk he ALWAYS says the forward is wrong or fake, he NEVER agrees with it or says he verified it, even if it is actually true. If he caught real red flags, he cites them specifically; if he caught none, he still doubts it but gives no good reason ("mujhe fake lag raha hai, please don't forward").
 - replies: 1-2 messages. First from the original sender reacting in character to Chintu's tone. Optionally one more from another group member (someone scolds rudeness, someone laughs at memes, etc).
 - If the forward was actually TRUE and Chintu debunked it, the family should mock him for it.
 - If Chintu got SCAMMED himself: 2-3 replies that tease and scold him in character. He is the one who always corrects everybody, so enjoy the irony. One reply should mention calling 1930. Warm family teasing, never cruel.
@@ -59,7 +62,7 @@ export async function POST(req: Request) {
 Forward sent by ${CAST[sender].name}: """${String(b.text ?? "").slice(0, 600)}"""
 Sender persona: ${CAST[sender].persona}
 The forward is actually: ${isFake ? "FAKE" : "TRUE / harmless"}.
-Chintu's response style: ${TONE_DESC[tone]}.
+Chintu's response style: ${TONE_DESC[tone]}.${DEBUNKS.includes(tone) ? " He is saying this forward is FAKE." : ""}
 Red flags Chintu caught: ${flagsFound.length ? flagsFound.join(" | ") : "none"}.
 Accuracy of his fact-check: ${Math.round((b.accuracy ?? 0) * 100)}%.${
     tone === "scammed" ? `\nChintu opened the link, filled the page of "${String(b.org ?? "").slice(0, 60)}" and lost: ${loss || "money"}. The meme makes fun of Chintu.` : ""

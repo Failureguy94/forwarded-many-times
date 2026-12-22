@@ -1,59 +1,124 @@
 @import "tailwindcss";
 
 :root {
-  --wa-bg: #0b141a;
-  --wa-panel: #202c33;
-  --wa-in: #202c33;
-  --wa-out: #005c4b;
-  --wa-green: #25d366;
-  --wa-text: #e9edef;
-  --wa-muted: #8696a0;
+  --wa-bg: #efeae2;
+  --wa-panel: #ffffff;
+  --wa-soft: #f0f2f5;
+  --wa-line: #e3e7ea;
+  --wa-in: #ffffff;
+  --wa-out: #d9fdd3;
+  --wa-green: #008069;
+  --wa-text: #111b21;
+  --wa-muted: #5b6b74;
+  --wa-danger: #b3261e;
+  --wa-link: #027eb5;
 }
 
 @theme inline {
   --color-wa-bg: var(--wa-bg);
   --color-wa-panel: var(--wa-panel);
+  --color-wa-soft: var(--wa-soft);
+  --color-wa-line: var(--wa-line);
   --color-wa-in: var(--wa-in);
   --color-wa-out: var(--wa-out);
   --color-wa-green: var(--wa-green);
   --color-wa-text: var(--wa-text);
   --color-wa-muted: var(--wa-muted);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-wa-danger: var(--wa-danger);
+  --color-wa-link: var(--wa-link);
+  --font-sans: var(--font-roboto);
 }
 
 html,
 body {
-  background: radial-gradient(ellipse at top, #12332b 0%, #070b0e 60%) fixed;
+  background: #d8d5cd;
   color: var(--wa-text);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-roboto), system-ui, sans-serif;
 }
 
+button,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button:not(:disabled) {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--wa-green);
+  outline-offset: 2px;
+}
+
+/* Chat wallpaper: small household doodles, one tile */
 .chat-bg {
   background-color: var(--wa-bg);
-  background-image:
-    radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    radial-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-  background-size: 22px 22px, 37px 37px;
-  background-position: 0 0, 11px 11px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='none' stroke='%23e4ddd1' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 26h22v10a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8zM40 29h4a4 4 0 0 1 0 9h-4M24 20c0-3 3-3 3-6M32 20c0-3 3-3 3-6'/%3E%3Cpath d='M96 18l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z'/%3E%3Cpath d='M146 24h22v16h-12l-6 6v-6h-4z'/%3E%3Cpath d='M58 82c-6-7-16 0-10 8l10 9 10-9c6-8-4-15-10-8z'/%3E%3Ccircle cx='122' cy='88' r='5'/%3E%3Cpath d='M122 83c-3-10 3-10 0 0M127 88c10-3 10 3 0 0M122 93c3 10-3 10 0 0M117 88c-10 3-10-3 0 0'/%3E%3Cpath d='M18 142l12-12 12 12v14H18zM27 156v-8h6v8'/%3E%3Cpath d='M86 134h18v26H86zM93 155h4'/%3E%3Cpath d='M146 150c0-8 5-14 11-14s11 6 11 14zM157 136v-4M154 154h6'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
 }
 
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+/* Bubbles */
+.bubble {
+  position: relative;
+  border-radius: 8px;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
 }
-.fade-up {
-  animation: fade-up 0.35s ease-out both;
+.tail-in { border-top-left-radius: 0; }
+.tail-out { border-top-right-radius: 0; }
+.tail-in::before,
+.tail-out::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 12px;
+  background: inherit;
 }
+.tail-in::before { left: -7px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.tail-out::before { right: -7px; clip-path: polygon(0 0, 100% 0, 0 100%); }
+
+/* Tappable phrases inside a forward */
+.phrase {
+  border-radius: 3px;
+  padding: 3px 1px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-color 150ms;
+}
+.phrase-live {
+  cursor: pointer;
+  user-select: none;
+  text-decoration: underline dotted #b4bec4;
+  text-underline-offset: 5px;
+}
+@media (hover: hover) {
+  .phrase-live:hover { background: #eef1f3; }
+}
+.phrase-marked,
+.phrase-marked:hover {
+  background: #fbd5d1;
+  text-decoration: underline solid var(--wa-danger);
+}
+
+/* Motion */
+@keyframes enter {
+  from { opacity: 0; transform: translateY(6px); }
+}
+.enter { animation: enter 200ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+
+@keyframes sheet {
+  from { transform: translateY(100%); }
+}
+.sheet { animation: sheet 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@keyframes delta {
+  0% { opacity: 0; transform: translateY(4px); }
+  8%, 80% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+.delta { animation: delta 2.6s ease both; }
 
 @keyframes blink {
-  0%, 80%, 100% { opacity: 0.25; }
+  0%, 80%, 100% { opacity: 0.3; }
   40% { opacity: 1; }
 }
 .dot { animation: blink 1.2s infinite both; }
@@ -65,16 +130,11 @@ body {
   25% { transform: translateX(-3px); }
   75% { transform: translateX(3px); }
 }
-.shake { animation: shake 0.25s 3; }
+.shake { animation: shake 0.2s 2; }
 
-@keyframes ring {
-  0%, 100% { transform: rotate(0); }
-  20% { transform: rotate(-12deg); }
-  40% { transform: rotate(12deg); }
-  60% { transform: rotate(-8deg); }
-  80% { transform: rotate(8deg); }
+.scroll-thin { scrollbar-width: thin; scrollbar-color: #c3c9cc transparent; overscroll-behavior: contain; }
+
+@media (prefers-reduced-motion: reduce) {
+  .enter, .sheet, .shake, .dot { animation: none; }
+  * { transition-duration: 0.01ms !important; }
 }
-.ring { animation: ring 1s infinite; }
-
-.scroll-thin::-webkit-scrollbar { width: 4px; }
-.scroll-thin::-webkit-scrollbar-thumb { background: #374248; border-radius: 4px; }

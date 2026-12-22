@@ -13,7 +13,7 @@ export function MemeImage({ meme }: { meme: Meme }) {
   const t = (!broken && MEME_TEMPLATES[meme.template]) || MEME_TEMPLATES[FALLBACK_MEME];
   const alt = `Meme (${t.title}): ${meme.top} / ${meme.bottom}`;
   return (
-    <figure className="relative w-[270px] max-w-full overflow-hidden rounded-xl bg-black" style={{ aspectRatio: t.ratio ?? 1 }} role="img" aria-label={alt}>
+    <figure className="relative w-[264px] max-w-full overflow-hidden rounded-md bg-black" style={{ aspectRatio: t.ratio ?? 1 }} role="img" aria-label={alt}>
       <Image src={`/memes/${t.filename}`} alt="" fill unoptimized sizes="270px" className="object-cover" onError={() => setBroken(true)} />
       {t.spots ? (
         <figcaption>

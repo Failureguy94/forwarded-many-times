@@ -72,7 +72,7 @@ AI does four jobs in the game, using only two kinds of call:
 3. **Scam pages** (same call as 1): the server mixes a pattern from a catalog of 24 common scams (`src/lib/scams.ts`) with a sender, a group and a twist, and the model writes the message *and* the linked page, with every red flag labelled.
 4. **Memes** (same call as 2): the model picks one of the picture templates in `public/memes` and writes the caption for this exact message, so memes are endless without generating images.
 
-AI-generated forwards are marked with a ✨ AI badge in the chat.
+AI-generated forwards are labelled "AI-written" in the chat.
 
 ### Built for free tiers
 We have no AI credits, so the game is careful with its calls:
