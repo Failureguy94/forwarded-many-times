@@ -70,7 +70,7 @@ AI does four jobs in the game, using only two kinds of call:
 1. **Forward generation** (`/api/forward`): given the day's theme and the sender's persona, the model writes a brand-new fake or real forward, **split into chunks with the red flags labelled** and a one-line reason for each flag.
 2. **Family replies** (`/api/reply`): the model writes Chintu's message in the tone you chose (citing the flags you *actually* caught, so a lazy fact-check comes out vague) and the relatives' in-character reactions.
 3. **Scam pages** (same call as 1): the server mixes a pattern from a catalog of 24 common scams (`src/lib/scams.ts`) with a sender, a group and a twist, and the model writes the message *and* the linked page, with every red flag labelled.
-4. **Memes** (same call as 2): the model picks one of 13 picture templates and writes the caption for this exact message, so memes are endless without generating images.
+4. **Memes** (same call as 2): the model picks one of the picture templates in `public/memes` and writes the caption for this exact message, so memes are endless without generating images.
 
 AI-generated forwards are marked with a ✨ AI badge in the chat.
 
@@ -125,6 +125,9 @@ Eight meme templates are original cartoons drawn for this game. The other five a
 - Gustave Courbet, *Le Désespéré* (public domain)
 - Johannes Vermeer, *Girl with a Pearl Earring* (public domain)
 - *Le Penseur*, Auguste Rodin, Musée Rodin, Paris S.1295 (CC0)
+
+### Adding memes
+Templates are listed in `public/memes/manifest.json`. Put a picture in `public/memes/` under the listed filename and rebuild. Entries without a picture are skipped, so the game never shows a broken image. `npm run check:memes` prints what is missing. Only add pictures you have the right to publish.
 
 ## Known limits
 - The scam catalog is our own write-up of commonly reported frauds, for teaching. It isn't an official or complete list. In India, report fraud on **1930** or cybercrime.gov.in.

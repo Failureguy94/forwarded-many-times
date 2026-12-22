@@ -1,28 +1,31 @@
+import manifest from "../../public/memes/manifest.json";
 import type { Meme } from "./types";
 
 /**
- * Meme templates. Cartoons are original art drawn for this game; the photos are
- * public-domain / CC0 works from Wikimedia Commons (credits in the README).
- * The AI only picks a template and writes the caption, so memes are endless
- * without generating a single image.
+ * Meme templates, read from public/memes/manifest.json. The AI only picks a
+ * template and writes the caption, so memes are endless without generating images.
+ * To add one: put the picture in public/memes, add a manifest entry, rebuild.
  */
-export const MEME_TEMPLATES: Record<string, { file: string; use: string; panels?: boolean }> = {
-  "uncle-glass": { file: "uncle-glass.svg", use: "uncle inspecting something through a magnifying glass; for 'where is the source?'" },
-  "bua-sideeye": { file: "bua-sideeye.svg", use: "aunty giving a judging side-eye" },
-  "wa-graduate": { file: "wa-graduate.svg", use: "proud WhatsApp University graduate holding a degree" },
-  "empty-wallet": { file: "empty-wallet.svg", use: "Chintu crying over an empty wallet; for losing money to a scam" },
-  "no-yes": { file: "no-yes.svg", use: "two panels: top = rejecting something sensible, bottom = happily accepting something silly", panels: true },
-  "rohan-laugh": { file: "rohan-laugh.svg", use: "cousin crying with laughter and pointing at someone" },
-  "papa-phone": { file: "papa-phone.svg", use: "Papa squinting at his phone, very confused" },
-  "nani-detective": { file: "nani-detective.svg", use: "Nani as a smug detective who knew all along" },
-  ducreux: { file: "ducreux.jpg", use: "old painting of a nobleman giving a disappointed look over his shoulder" },
-  yawning: { file: "yawning.jpg", use: "old painting of a man in a red coat yawning and stretching; for boring, repeated forwards" },
-  desperate: { file: "desperate.jpg", use: "old painting of a wide-eyed man grabbing his hair in panic" },
-  pearl: { file: "pearl.jpg", use: "famous painting of a girl looking back, innocent and a bit shocked" },
-  thinker: { file: "thinker.jpg", use: "The Thinker statue, thinking very hard about something obvious" },
-};
+export interface MemeTemplate {
+  id: string;
+  filename: string;
+  title: string;
+  /** Describes the picture, for screen readers and for the AI choosing a template. */
+  alt: string;
+  tags: string[];
+  /** "panels" = captions go in two boxes on the right half. Default: top and bottom. */
+  layout?: string;
+}
 
-export const MEME_IDS = Object.keys(MEME_TEMPLATES);
+/** Always in the repo. Shown if another template's picture fails to load. */
+export const FALLBACK_MEME = "uncle-glass";
+
+// next.config.ts lists the files that exist at build time, so the game never offers a missing picture.
+const files = new Set((process.env.MEME_FILES ?? "").split(","));
+
+export const MEME_TEMPLATES: Record<string, MemeTemplate> = Object.fromEntries(
+  (manifest as MemeTemplate[]).filter((m) => files.has(m.filename)).map((m) => [m.id, m]),
+);
 
 type When = "debunk" | "scammed" | "wrong";
 const BANK: Record<When, Meme[]> = {
@@ -62,7 +65,10 @@ export function bankMeme(when: When): Meme {
   return l[Math.floor(Math.random() * l.length)];
 }
 
-export const memeMenu = () => Object.entries(MEME_TEMPLATES).map(([id, t]) => `${id}: ${t.use}`).join("\n");
+export const memeMenu = () =>
+  Object.values(MEME_TEMPLATES)
+    .map((t) => `${t.id}: ${t.alt} [${t.tags.join(", ")}]`)
+    .join("\n");
 
 /** Accept an AI meme only if the template exists and the captions fit on the picture. */
 export function validateMeme(raw: unknown): Meme | null {
