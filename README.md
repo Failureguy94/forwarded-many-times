@@ -6,7 +6,9 @@
 
 A browser game about a real problem in almost every Indian household: **fake forwards in the family WhatsApp group**, and how hard it is to stop them without starting a family war.
 
-**Play:** https://forwarded-many-times-smoky.vercel.app
+**Play:** https://sourcekyahai.live  (*"source kya hai?"*: "what's the source?", the question every family group needs)
+
+Backup link: https://forwarded-many-times-smoky.vercel.app
 
 Built at **LARPATHON 2026**: blank repo at 11:45 AM IST, shipped by 6 PM.
 
@@ -87,8 +89,8 @@ If the output fails, or no API key is configured, the game falls back to **28 ha
 - ☣️ / ❤️ changes depend on your tone and accuracy (`src/lib/scoring.ts`): a polite, accurate debunk is the best combination
 
 ### Free models used
-- **Groq**: `llama-3.3-70b-versatile` (primary; fast enough that the chat feels live)
-- **Google Gemini**: `gemini-2.5-flash` via its OpenAI-compatible endpoint (fallback)
+- **Google Gemini** (free tier, what the live site uses): `gemini-3.1-flash-lite` with thinking turned off, via its OpenAI-compatible endpoint; `gemini-flash-lite-latest` as backup
+- **Groq** (optional, used first if `GROQ_API_KEY` is set): `llama-3.3-70b-versatile` for forwards, `llama-3.1-8b-instant` for replies
 
 No paid APIs.
 
