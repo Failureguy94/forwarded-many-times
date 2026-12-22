@@ -1,11 +1,35 @@
 import type { Forward, Tone, Verdict } from "./types";
 
+/**
+ * Turn a forward plus its linked page into one flat list of chunks, so a page
+ * is scored exactly like a message. Only steps the player reached count:
+ * you can't miss a red flag you never saw.
+ */
+export function flattenLink(
+  f: Forward,
+  tapped: Set<number>,
+  pageTapped: Set<string>,
+  reached: number,
+): { forward: Forward; tapped: Set<number> } {
+  if (!f.link || reached === 0) return { forward: f, tapped };
+  const chunks = [...f.chunks];
+  const all = new Set(tapped);
+  const add = (key: string, t: string, flag?: string | null) => {
+    if (pageTapped.has(key)) all.add(chunks.length);
+    chunks.push({ t, flag });
+  };
+  add("url", f.link.url, f.link.urlFlag);
+  f.link.steps.slice(0, reached).forEach((s, si) => s.items.forEach((it, ii) => add(`${si}:${ii}`, it.t, it.flag)));
+  return { forward: { ...f, chunks }, tapped: all };
+}
+
 const DEBUNK: Tone[] = ["polite", "savage", "meme", "links", "call"];
 
 /**
- * Score one round. Two meters:
+ * Score one round. Three meters:
  *  ☣️ misinfo (0-100, game over at 100) — goes up when fakes spread
  *  ❤️ harmony (0-100, game over at 0)   — goes down when you're rude or wrong
+ *  🛡️ izzat   (0-100, game over at 0)   — goes down when you get scammed or embarrass yourself
  * `pressure` grows in Endless mode so fakes spread faster over time.
  */
 export function scoreRound(f: Forward, tapped: Set<number>, tone: Tone, pressure = 0): Verdict {
@@ -52,11 +76,15 @@ export function scoreRound(f: Forward, tapped: Set<number>, tone: Tone, pressure
         dM = 12;
         dH = 0;
         break;
+      case "scammed":
+        dM = 10;
+        dH = -4;
+        break;
     }
     if (!isDebunk) dM += pressure;
   } else {
-    correctCall = tone === "like" || tone === "ignore";
-    if (tone === "like") {
+    correctCall = tone === "like" || tone === "ignore" || tone === "enrolled";
+    if (tone === "like" || tone === "enrolled") {
       dH = 5;
       dM = -3;
     } else if (tone === "ignore") {
@@ -69,7 +97,17 @@ export function scoreRound(f: Forward, tapped: Set<number>, tone: Tone, pressure
   }
 
   const points = Math.max(0, found * 10 - wrong * 5 + (correctCall ? 20 : 0) + (tone === "call" ? 30 : 0));
-  const perfect = f.isFake ? correctCall && found === total && wrong === 0 && tone !== "savage" : tone === "like" && wrong === 0;
+  const perfect = f.isFake
+    ? correctCall && total > 0 && found === total && wrong === 0 && tone !== "savage"
+    : (tone === "like" || tone === "enrolled") && wrong === 0;
+
+  // 🛡️ Izzat: your standing in the group. Being wrong in public costs you; catching a linked scam earns it back.
+  let dI = 0;
+  if (tone === "scammed") dI = -30;
+  else if (!f.isFake && isDebunk) dI = -10;
+  else if (f.isFake && tone === "like") dI = -10;
+  else if (f.isFake && f.link && isDebunk && found > 0) dI = 10;
+
   const grade: Verdict["grade"] = perfect ? "perfect" : correctCall ? "ok" : "bad";
 
   return {
@@ -81,6 +119,8 @@ export function scoreRound(f: Forward, tapped: Set<number>, tone: Tone, pressure
     points,
     dMisinfo: dM,
     dHarmony: dH,
+    dIzzat: dI,
+    scammed: tone === "scammed",
     grade,
     explanation: f.explanation,
     missed,

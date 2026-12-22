@@ -1,3 +1,4 @@
+import { bankMeme } from "./memes";
 import { CAST, groupById } from "./story";
 import type { CharacterId, GroupId, ReplyResult, Tone } from "./types";
 
@@ -12,6 +13,7 @@ export function fallbackReply(
   tone: Tone,
   flagsFound: string[],
   group: GroupId = "family",
+  loss = "",
 ): Omit<ReplyResult, "source"> {
   const s = CAST[sender].name.replace(/ \(.*\)$/, "");
   const grp = groupById(group);
@@ -25,12 +27,40 @@ export function fallbackReply(
       ? `${s}, with respect 🙏 I checked this — ${reason.charAt(0).toLowerCase() + reason.slice(1)}. Let's not forward it.`
       : `${s}, I'm not sure this is true 🙏 maybe we check before forwarding?`,
     savage: reason ? `FAKE. ${reason}. Please stop forwarding everything you see 🤦` : `This is obviously fake. Please stop. 🤦`,
-    meme: pick(["*sends 'Source? Trust me bro' meme* 😂", "*sends Uncle-ji-with-magnifying-glass meme* 🔍😂", "*sends 'WhatsApp University graduation' meme* 🎓😂"]),
+    meme: "",
     like: "👍",
     ignore: "",
     links: "Nani, here are 3 fact-check links 🔗 factcheck.example/bp-myth … please read 🙏",
     call: "📞 Calling Nani…",
+    scammed: pick([
+      `Guys… I filled the form. I think I got scammed 😭 Lost ${loss || "money"}.`,
+      `Ok nobody laugh. That link was fake and it took ${loss || "my money"} 💀`,
+    ]),
+    enrolled: pick(["Checked it properly, it's genuine ✅ I've filled the form.", "This one is real 👍 Form done."]),
   };
+
+  if (tone === "scammed") {
+    const roast: Record<GroupId, [CharacterId, string][][]> = {
+      family: [
+        [["badePapa", "Beta. You tell US not to forward. And YOU paid them? 😐"], ["mummy", "Chintu. Come to the kitchen. Now. And call 1930 first."]],
+        [["pinkyBua", "Hai Ram 😱 our computer expert only got looted! Telling everyone in the other group 🙏"], ["papa", "Even I would not have filled that form."]],
+        [["mamaJi", "THIS is what happens when you don't listen to elders. I told you to be careful. 😤"], ["mummy", "You sent the link, bhaiya. 🙂 Chintu, call 1930 right now."]],
+      ],
+      society: [
+        [["guptaJi", "NOTICE: Residents may kindly learn from the mistake of Flat B-304. Regards, Managing Committee"], ["kapoorAunty", "Isn't he the one who corrects everyone? 🙊"]],
+        [["kapoorAunty", "Whole building knows already beta 🙈 pls call 1930"], ["guptaJi", "This will be added to the agenda of the next meeting."]],
+      ],
+      college: [
+        [["bunty", "Bro 💀 you made a whole presentation on phishing in 3rd year"], ["vicky", "finally someone more desperate than me 😭 report it on 1930 yaar"]],
+        [["vicky", "Mr. 'check the source' has left the chat 😭"], ["bunty", "I'll share this as a case study bro. With your name."]],
+      ],
+      office: [
+        [["bossSir", "Chintu, let us have a quick sync at 9 AM. Bring your laptop. And your charger. 🙂"], ["priyaHr", "Everyone, the cyber-safety training is now compulsory. You can thank Chintu 🙂"]],
+        [["priyaHr", "Please change your password right now and report it on 1930 🙂"], ["bossSir", "I only forwarded it. Who told you to FILL it?"]],
+      ],
+    };
+    return { playerMessage: player.scammed, replies: pick(roast[group]).map(([from, text]) => ({ from, text })), meme: bankMeme("scammed") };
+  }
 
   let replies: ReplyResult["replies"] = [];
   if (isFake) {
@@ -83,6 +113,9 @@ export function fallbackReply(
     }
   } else {
     switch (tone) {
+      case "enrolled":
+        replies = [{ from: sender, text: group === "family" ? "See? Not everything I send is fake 😌 Good boy." : "Great, see you there 👍" }];
+        break;
       case "like":
         replies = [{ from: sender, text: group === "family" ? pick(["Thank you beta ❤️", "At least someone reads my messages 🙏", "👍👍 Good boy Chintu"]) : pick(["Thanks 🙏", "At least someone reads my messages 😅"]) }];
         break;
@@ -96,5 +129,5 @@ export function fallbackReply(
         ];
     }
   }
-  return { playerMessage: player[tone], replies };
+  return { playerMessage: player[tone], replies, meme: tone === "meme" ? bankMeme(isFake ? "debunk" : "wrong") : undefined };
 }

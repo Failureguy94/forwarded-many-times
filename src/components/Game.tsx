@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CAST, DAYS, GROUPS, NANI_CALL, pickEnding, type Ending } from "@/lib/story";
+import { LinkPageView } from "@/components/LinkPage";
+import { MemeImage } from "@/components/Meme";
+import { CAST, DAYS, GROUNDED, GROUPS, NANI_CALL, pickEnding, type Ending } from "@/lib/story";
 import { curatedForGroup, getCurated, playablePool } from "@/lib/forwards";
-import { clamp, mulberry32, scoreRound, todaySeed } from "@/lib/scoring";
+import { clamp, flattenLink, mulberry32, scoreRound, todaySeed } from "@/lib/scoring";
 import { fallbackReply } from "@/lib/fallback";
 import type { CharacterId, ChatMsg, Forward, GroupId, ReplyResult, Tone, Verdict } from "@/lib/types";
 
@@ -16,7 +18,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const uid = () => Math.random().toString(36).slice(2, 10);
 const fwdText = (f: Forward) => f.chunks.map((c) => c.t).join("");
 
-const START = { misinfo: 30, harmony: 70, score: 0 };
+const START = { misinfo: 30, harmony: 70, izzat: 100, score: 0 };
+const LINK_CHANCE = 0.4; // share of Endless forwards that open a page
 const DAILY_ROUNDS = 5;
 const GROUP_ROUNDS = 4; // forwards to survive in a group before the next one unlocks
 
@@ -59,6 +62,10 @@ export default function Game() {
   const [groupRound, setGroupRound] = useState(0);
   const [justUnlocked, setJustUnlocked] = useState<GroupId | null>(null);
   const [shake, setShake] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [pageTapped, setPageTapped] = useState<Set<string>>(new Set());
+  /** Steps of the linked page seen so far (0 = never opened). */
+  const [reached, setReached] = useState(0);
 
   const statsRef = useRef({ ...START });
   const recentRef = useRef<string[]>([]);
@@ -84,10 +91,11 @@ export default function Game() {
     return msg.id;
   }, []);
 
-  const applyStats = (dM: number, dH: number, pts: number) => {
+  const applyStats = (dM: number, dH: number, dI: number, pts: number) => {
     const s = statsRef.current;
     s.misinfo = clamp(s.misinfo + dM);
     s.harmony = clamp(s.harmony + dH);
+    s.izzat = clamp(s.izzat + dI);
     s.score += pts;
     setStats({ ...s });
     return s;
@@ -95,12 +103,12 @@ export default function Game() {
 
   // ───────────────────────── round lifecycle ─────────────────────────
 
-  async function fetchForward(dayNum: number, wantFake: boolean, group: GroupId = "family"): Promise<Forward> {
+  async function fetchForward(dayNum: number, wantFake: boolean, group: GroupId = "family", wantLink = false): Promise<Forward> {
     try {
       const res = await fetch("/api/forward", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ day: dayNum, group, wantFake, recent: recentRef.current, exclude: usedRef.current }),
+        body: JSON.stringify({ day: dayNum, group, wantFake, wantLink, recent: recentRef.current, exclude: usedRef.current }),
       });
       const j = await res.json();
       if (j?.forward) return j.forward as Forward;
@@ -111,9 +119,19 @@ export default function Game() {
     return list[Math.floor(Math.random() * list.length)];
   }
 
+  function fetchEndless(gIdx: number) {
+    const wantLink = Math.random() < LINK_CHANCE;
+    // Family link scams live in the Day 4 (money scams) pool.
+    const dayNum = wantLink ? 4 : 1 + Math.floor(Math.random() * 5);
+    return fetchForward(dayNum, Math.random() < 0.7, GROUPS[gIdx].id, wantLink);
+  }
+
   async function startRound(r: number, m: Mode = mode, dIdx: number = dayIdx, gIdx: number = groupIdx) {
     setPhase("loading");
     setTapped(new Set());
+    setPageTapped(new Set());
+    setReached(0);
+    setLinkOpen(false);
     chosenRef.current = false;
     let f: Forward | undefined;
     const d = DAYS[dIdx];
@@ -129,7 +147,7 @@ export default function Game() {
     } else if (m === "daily") {
       f = dailyRef.current[r];
     } else {
-      f = await (pre ?? fetchForward(1 + Math.floor(Math.random() * 5), Math.random() < 0.7, GROUPS[gIdx].id));
+      f = await (pre ?? fetchEndless(gIdx));
     }
     if (!f) return;
 
@@ -148,10 +166,7 @@ export default function Game() {
     if (m === "story" && r + 1 < d.rounds && !d.fixed?.[r + 1]) {
       prefetchRef.current = { key: `s:${dIdx}:${r + 1}`, p: fetchForward(d.day, Math.random() < 0.65) };
     } else if (m === "endless") {
-      prefetchRef.current = {
-        key: `e:${gIdx}:${r + 1}`,
-        p: fetchForward(1 + Math.floor(Math.random() * 5), Math.random() < 0.7, GROUPS[gIdx].id),
-      };
+      prefetchRef.current = { key: `e:${gIdx}:${r + 1}`, p: fetchEndless(gIdx) };
     }
     if (m === "story" && d.timer) setTimeLeft(d.timer);
     else setTimeLeft(null);
@@ -162,12 +177,14 @@ export default function Game() {
     chosenRef.current = true;
     setPhase("resolving");
     setTimeLeft(null);
+    setLinkOpen(false);
     const f = current;
     const pressure = mode === "endless" ? Math.floor(grades.length / 4) * 2 : 0;
     const groupId: GroupId = mode === "endless" ? GROUPS[groupIdx].id : "family";
-    const v = scoreRound(f, tapped, tone, pressure);
+    const flat = flattenLink(f, tapped, pageTapped, reached);
+    const v = scoreRound(flat.forward, flat.tapped, tone, pressure);
     if (timedOut) v.dMisinfo += 10;
-    const flagsFound = f.chunks.filter((c, i) => c.flag && tapped.has(i)).map((c) => c.flag as string);
+    const flagsFound = flat.forward.chunks.filter((c, i) => c.flag && flat.tapped.has(i)).map((c) => c.flag as string);
     const tappedArr = [...tapped];
 
     // lock + reveal the forward bubble
@@ -180,6 +197,16 @@ export default function Game() {
       setShake(true);
       setTimeout(() => setShake(false), 800);
       await sleep(700);
+    }
+
+    if (tone === "scammed") {
+      push({ kind: "event", text: `🪤 You submitted the form · lost ${f.link?.loss ?? "money"}` });
+      setShake(true);
+      setTimeout(() => setShake(false), 800);
+      await sleep(900);
+    } else if (tone === "enrolled") {
+      push({ kind: "event", text: "📝 You filled the form" });
+      await sleep(500);
     }
 
     if (tone === "call") {
@@ -202,16 +229,19 @@ export default function Game() {
           flagsFound,
           accuracy: v.total ? v.found / v.total : 0,
           group: groupId,
+          loss: f.link?.loss,
+          org: f.link?.org,
         }),
       });
       reply = await res.json();
       if (!reply?.replies) throw new Error("bad");
     } catch {
-      reply = { ...fallbackReply(f.sender, f.isFake, tone, flagsFound, groupId), source: "fallback" };
+      reply = { ...fallbackReply(f.sender, f.isFake, tone, flagsFound, groupId, f.link?.loss), source: "fallback" };
     }
     await sleep(500);
     setTyping(null);
     if (tone === "call") push({ kind: "event", text: "📞 You called Nani · 2 min 14 sec" });
+    else if (tone === "meme" && reply.meme) push({ kind: "msg", from: "you", meme: reply.meme, text: reply.playerMessage });
     else if (reply.playerMessage) push({ kind: "msg", from: "you", text: reply.playerMessage });
     if (reply.source === "ai") setAiCount((n) => n + 1);
 
@@ -221,6 +251,13 @@ export default function Game() {
       await sleep(650 + Math.min(900, r.text.length * 12));
       setTyping(null);
       push({ kind: "msg", from: r.from, text: r.text });
+    }
+    if (tone === "scammed" && reply.meme) {
+      const joker = GROUPS.find((g) => g.id === groupId)?.jester ?? "rohan";
+      setTyping(joker);
+      await sleep(900);
+      setTyping(null);
+      push({ kind: "msg", from: joker, meme: reply.meme });
     }
 
     // civil war beat
@@ -233,20 +270,20 @@ export default function Game() {
 
     await sleep(400);
     push({ kind: "verdict", verdict: v });
-    const s = applyStats(v.dMisinfo, v.dHarmony, v.points);
+    const s = applyStats(v.dMisinfo, v.dHarmony, v.dIzzat, v.points);
     setGrades((g) => [...g, v.grade]);
     setFlagTotals((t) => ({ found: t.found + v.found, total: t.total + v.total }));
     if (v.grade === "bad") {
       setShake(true);
       setTimeout(() => setShake(false), 800);
     }
-    if (s.misinfo >= 100 || s.harmony <= 0) setGameOver(true);
+    if (s.misinfo >= 100 || s.harmony <= 0 || s.izzat <= 0) setGameOver(true);
     setPhase("verdict");
   }
 
   // Day-4 timer
   useEffect(() => {
-    if (phase !== "tapping" || timeLeft === null) return;
+    if (phase !== "tapping" || timeLeft === null || linkOpen) return; // the clock waits while you read a page
     if (timeLeft <= 0) {
       const t0 = setTimeout(() => choose("ignore", true), 0);
       return () => clearTimeout(t0);
@@ -254,7 +291,7 @@ export default function Game() {
     const t = setTimeout(() => setTimeLeft((x) => (x === null ? null : x - 1)), 1000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, timeLeft]);
+  }, [phase, timeLeft, linkOpen]);
 
   function next() {
     if (gameOver) {
@@ -296,7 +333,7 @@ export default function Game() {
   function finish() {
     const s = statsRef.current;
     if (mode === "story") {
-      setEnding(pickEnding(s.misinfo, s.harmony, buaBack || !buaOut, naniSaved));
+      setEnding(s.izzat <= 0 ? GROUNDED : pickEnding(s.misinfo, s.harmony, buaBack || !buaOut, naniSaved));
       setScreen("ending");
     } else {
       if (mode === "endless") {
@@ -440,6 +477,11 @@ export default function Game() {
             bottomRef={bottomRef}
             onQuit={() => (mode === "endless" && !gameOver && phase !== "resolving" ? setScreen("explore") : setScreen("title"))}
             isLast={round + 1 >= roundsThisStage}
+            pageFlags={pageTapped.size}
+            onOpenLink={() => {
+              setReached((n) => Math.max(n, 1));
+              setLinkOpen(true);
+            }}
           />
         )}
         {screen === "dayEnd" && (
@@ -459,6 +501,22 @@ export default function Game() {
         )}
         {screen === "result" && (
           <ResultScreen mode={mode} stats={stats} grades={grades} flags={flagTotals} rounds={grades.length} unlocked={unlocked} onAgain={startEndless} onHome={() => setScreen("title")} />
+        )}
+        {linkOpen && current?.link && phase === "tapping" && (
+          <LinkPageView
+            link={current.link}
+            tapped={pageTapped}
+            onTap={(k) =>
+              setPageTapped((prev) => {
+                const n = new Set(prev);
+                if (!n.delete(k)) n.add(k);
+                return n;
+              })
+            }
+            onReach={(n) => setReached((x) => Math.max(x, n))}
+            onClose={() => setLinkOpen(false)}
+            onSubmit={() => choose(current.isFake ? "scammed" : "enrolled")}
+          />
         )}
         {callOpen && <NaniCall onDone={() => callDone.current?.()} />}
       </div>
@@ -510,10 +568,12 @@ function TitleScreen({ onStory, onDaily, onEndless }: { onStory: () => void; onD
         <div className="fade-up mt-4 text-left text-sm bg-wa-panel/80 rounded-2xl p-4 space-y-2 border border-white/5">
           <p>1. A forward arrives. <b>Tap the parts that look suspicious</b> 🚩</p>
           <p>2. Choose how to reply — politely, savage, meme, 👍 or ignore.</p>
-          <p>3. Watch two meters:</p>
+          <p>3. Got a link? <b>Open it</b> and look for the trap. Submit a scam and the whole group will roast you 🪤</p>
+          <p>4. Watch three meters:</p>
           <p className="pl-3">☣️ <b>Misinformation</b> — hits 100, the group falls.</p>
           <p className="pl-3">❤️ <b>Harmony</b> — hits 0, the family stops talking to you.</p>
-          <p className="text-wa-muted">Careful: some forwards are TRUE. Debunking the truth costs you trust.</p>
+          <p className="pl-3">🛡️ <b>Izzat</b> — your reputation. Hits 0, Papa takes your phone.</p>
+          <p className="text-wa-muted">Careful: some forwards and some forms are GENUINE. Debunking the truth costs you trust.</p>
         </div>
       )}
       <p className="mt-8 text-[11px] text-wa-muted">Built in 6 hours at LARPATHON 2026 · AI-generated forwards & family replies</p>
@@ -547,6 +607,7 @@ function DayIntro({ dayIdx, onOpen, stats }: { dayIdx: number; onOpen: () => voi
         <div className="fade-up mt-4 flex gap-4 text-sm text-wa-muted" style={{ animationDelay: `${0.6 + d.intro.length * 0.6}s` }}>
           <span>☣️ {stats.misinfo}</span>
           <span>❤️ {stats.harmony}</span>
+          <span>🛡️ {stats.izzat}</span>
           <span>⭐ {stats.score}</span>
         </div>
       )}
@@ -596,9 +657,11 @@ function ChatScreen(props: {
   isLast: boolean;
   group: (typeof GROUPS)[number];
   nextLabel?: string;
+  pageFlags: number;
+  onOpenLink: () => void;
 }) {
   const { stats, messages, current, tapped, setTapped, phase, typing, timeLeft, tones, bottomRef, onNext, gameOver, isLast, mode, onChoose, onQuit, buaOut, dayLabel } = props;
-  const { group, nextLabel } = props;
+  const { group, nextLabel, pageFlags, onOpenLink } = props;
   const members = group.members
     .filter((c) => !(buaOut && c === "pinkyBua"))
     .map((c) => CAST[c].name)
@@ -634,8 +697,9 @@ function ChatScreen(props: {
           <span className="text-[11px] font-mono bg-black/30 rounded-full px-2 py-1 text-wa-green whitespace-nowrap">{dayLabel}</span>
         </div>
         <div className="flex gap-3 mt-2 items-end">
-          <Meter label="☣️ Misinformation" value={stats.misinfo} color="linear-gradient(90deg,#f59e0b,#ef4444)" danger={stats.misinfo >= 75} />
+          <Meter label="☣️ Misinfo" value={stats.misinfo} color="linear-gradient(90deg,#f59e0b,#ef4444)" danger={stats.misinfo >= 75} />
           <Meter label="❤️ Harmony" value={stats.harmony} color="linear-gradient(90deg,#ec4899,#25d366)" danger={stats.harmony <= 25} />
+          <Meter label="🛡️ Izzat" value={stats.izzat} color="linear-gradient(90deg,#f97316,#38bdf8)" danger={stats.izzat <= 30} />
           <div className="text-right">
             <p className="text-[11px] text-wa-muted">⭐ Score</p>
             <p className="font-bold text-sm leading-none mt-0.5">{stats.score}</p>
@@ -646,7 +710,7 @@ function ChatScreen(props: {
       {/* Messages */}
       <div className="flex-1 overflow-y-auto chat-bg px-3 py-3 space-y-2 scroll-thin">
         {messages.map((m) => (
-          <MessageRow key={m.id} m={m} current={current} tapped={tapped} phase={phase} onTap={toggle} />
+          <MessageRow key={m.id} m={m} current={current} tapped={tapped} phase={phase} onTap={toggle} onOpenLink={onOpenLink} />
         ))}
         {typing && typing !== "you" && (
           <div className="fade-up flex">
@@ -666,12 +730,17 @@ function ChatScreen(props: {
           <>
             <div className="flex items-center justify-between text-xs mb-2">
               <span className="text-wa-muted">
-                Tap suspicious parts 🚩 <span className="text-wa-text">({tapped.size} marked)</span> · then reply
+                Tap suspicious parts 🚩 <span className="text-wa-text">({tapped.size + pageFlags} marked)</span> · then reply
               </span>
               {timeLeft !== null && (
                 <span className={`font-mono font-bold ${timeLeft <= 8 ? "text-red-400 animate-pulse" : "text-amber-300"}`}>⏱ {timeLeft}s</span>
               )}
             </div>
+            {current?.link && (
+              <button onClick={onOpenLink} className="w-full mb-2 rounded-xl bg-sky-500 text-[#0b141a] font-bold py-2.5 hover:brightness-110 active:scale-[0.98] transition">
+                🔗 {pageFlags ? `Open the link again (🚩 ${pageFlags})` : "Open the link and check"}
+              </button>
+            )}
             <div className={`grid gap-2 ${tones.length === 3 ? "grid-cols-1" : "grid-cols-2"}`}>
               {tones.map((t, i) => (
                 <button
@@ -701,7 +770,9 @@ function ChatScreen(props: {
             }`}
           >
             {gameOver
-              ? "The group has fallen… see what happened ➜"
+              ? stats.izzat <= 0
+                ? "Papa is holding out his hand… ➜"
+                : "The group has fallen… see what happened ➜"
               : nextLabel
                 ? nextLabel
                 : isLast && mode !== "endless"
@@ -720,12 +791,14 @@ function MessageRow({
   tapped,
   phase,
   onTap,
+  onOpenLink,
 }: {
   m: Msg;
   current: Forward | null;
   tapped: Set<number>;
   phase: Phase;
   onTap: (i: number) => void;
+  onOpenLink: () => void;
 }) {
   if (m.kind === "system")
     return (
@@ -784,6 +857,16 @@ function MessageRow({
               );
             })}
           </p>
+          {f.link && (
+            <button
+              disabled={!live || phase !== "tapping"}
+              onClick={onOpenLink}
+              className="mt-2 w-full rounded-lg bg-black/25 border-l-4 border-sky-400 px-3 py-2 text-left enabled:hover:bg-black/40"
+            >
+              <span className="block text-[14px] font-semibold truncate">{f.link.org}</span>
+              <span className="block text-[12px] text-sky-300 truncate">🔗 {f.link.url}</span>
+            </button>
+          )}
           <p className="text-[10px] text-wa-muted text-right mt-0.5">{live ? "tap to flag" : "✓✓"}</p>
         </div>
       </div>
@@ -802,7 +885,8 @@ function MessageRow({
             {c.emoji} {c.name}
           </p>
         )}
-        <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{m.text}</p>
+        {m.meme && <MemeImage meme={m.meme} />}
+        {m.text && <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{m.text}</p>}
         <p className="text-[10px] text-wa-muted text-right">{mine ? "✓✓" : ""}</p>
       </div>
     </div>
@@ -810,20 +894,21 @@ function MessageRow({
 }
 
 function VerdictCard({ v }: { v: Verdict }) {
-  const head =
-    v.grade === "perfect" ? "🎯 Perfect call" : v.grade === "ok" ? (v.isFake ? "👍 Right call" : "👍 Fair enough") : v.isFake ? "😬 It spread" : "😬 That was TRUE";
+  const head = v.scammed
+    ? "🪤 You got scammed"
+    : v.grade === "perfect" ? "🎯 Perfect call" : v.grade === "ok" ? (v.isFake ? "👍 Right call" : "👍 Fair enough") : v.isFake ? "😬 It spread" : "😬 That was TRUE";
   const tone = v.grade === "perfect" ? "border-green-500/50" : v.grade === "ok" ? "border-amber-400/40" : "border-red-500/50";
   return (
     <div className={`fade-up mx-1 my-2 rounded-2xl bg-[#111b21]/95 border ${tone} p-3`}>
       <div className="flex items-center justify-between">
         <p className="font-bold">{head}</p>
         <span className={`text-xs font-mono px-2 py-0.5 rounded-full ${v.isFake ? "bg-red-500/20 text-red-300" : "bg-green-500/20 text-green-300"}`}>
-          {v.isFake ? "FAKE" : "REAL"}
+          {v.scammed ? "SCAM" : v.isFake ? "FAKE" : "REAL"}
         </span>
       </div>
       {v.isFake && (
         <p className="text-xs text-wa-muted mt-1">
-          🚩 Caught {v.found}/{v.total} red flags{v.wrong ? ` · ${v.wrong} false alarm${v.wrong > 1 ? "s" : ""}` : ""}
+          🚩 {v.total ? `Caught ${v.found}/${v.total} red flags` : "You called it without opening the link"}{v.wrong ? ` · ${v.wrong} false alarm${v.wrong > 1 ? "s" : ""}` : ""}
         </p>
       )}
       {!v.isFake && v.wrong > 0 && <p className="text-xs text-wa-muted mt-1">🚩 {v.wrong} false alarm{v.wrong > 1 ? "s" : ""}</p>}
@@ -846,6 +931,12 @@ function VerdictCard({ v }: { v: Verdict }) {
           ❤️ {v.dHarmony > 0 ? "+" : ""}
           {v.dHarmony}
         </span>
+        {v.dIzzat !== 0 && (
+          <span className={v.dIzzat < 0 ? "text-red-400" : "text-green-400"}>
+            🛡️ {v.dIzzat > 0 ? "+" : ""}
+            {v.dIzzat}
+          </span>
+        )}
         <span className="text-amber-300">⭐ +{v.points}</span>
       </div>
     </div>
@@ -910,9 +1001,10 @@ function DayEnd({ dayIdx, stats, buaBack, naniSaved, onNext }: { dayIdx: number;
       <p className="fade-up text-wa-muted font-mono text-sm tracking-[0.3em]">END OF DAY {d.day}</p>
       <h2 className="fade-up text-3xl font-black mt-2">{d.title}</h2>
       {note && <p className="fade-up mt-5 text-[16px] leading-relaxed" style={{ animationDelay: "0.2s" }}>{note}</p>}
-      <div className="fade-up mt-6 grid grid-cols-3 gap-3 text-center" style={{ animationDelay: "0.3s" }}>
-        <Stat label="Misinformation" value={`☣️ ${stats.misinfo}`} />
+      <div className="fade-up mt-6 grid grid-cols-4 gap-2 text-center" style={{ animationDelay: "0.3s" }}>
+        <Stat label="Misinfo" value={`☣️ ${stats.misinfo}`} />
         <Stat label="Harmony" value={`❤️ ${stats.harmony}`} />
+        <Stat label="Izzat" value={`🛡️ ${stats.izzat}`} />
         <Stat label="Score" value={`⭐ ${stats.score}`} />
       </div>
       <p className="fade-up mt-6 text-sm text-wa-muted" style={{ animationDelay: "0.4s" }}>
@@ -976,9 +1068,10 @@ function EndingScreen({
           </p>
         </div>
       )}
-      <div className="fade-up mt-7 grid grid-cols-3 gap-2 text-center" style={{ animationDelay: `${base + 0.5 + ending.lines.length * 1.1}s` }}>
+      <div className="fade-up mt-7 grid grid-cols-4 gap-2 text-center" style={{ animationDelay: `${base + 0.5 + ending.lines.length * 1.1}s` }}>
         <Stat label="Misinfo" value={`☣️ ${stats.misinfo}`} />
         <Stat label="Harmony" value={`❤️ ${stats.harmony}`} />
+        <Stat label="Izzat" value={`🛡️ ${stats.izzat}`} />
         <Stat label="Score" value={`⭐ ${stats.score}`} />
       </div>
       <p className="fade-up text-xs text-wa-muted mt-3 text-center" style={{ animationDelay: `${base + 0.6 + ending.lines.length * 1.1}s` }}>
@@ -1022,17 +1115,18 @@ function ResultScreen({
   const [copied, setCopied] = useState(false);
   const [best] = useState(() => (typeof window === "undefined" ? 0 : Number(localStorage.getItem("fmt-endless-best") || 0)));
   const row = grades.map((g) => (g === "perfect" ? "🟩" : g === "ok" ? "🟨" : "🟥")).join("");
+  const grounded = stats.izzat <= 0;
   const fell = stats.misinfo >= 100 || stats.harmony <= 0;
   const share =
     mode === "daily"
-      ? `Forwarded Many Times · Daily ${todaySeed().label}\n${row}\n🚩 ${flags.found}/${flags.total} red flags · ⭐ ${stats.score}\n☣️ ${stats.misinfo} ❤️ ${stats.harmony}`
+      ? `Forwarded Many Times · Daily ${todaySeed().label}\n${row}\n🚩 ${flags.found}/${flags.total} red flags · ⭐ ${stats.score}\n☣️ ${stats.misinfo} ❤️ ${stats.harmony} 🛡️ ${stats.izzat}`
       : `Forwarded Many Times · Endless\nSurvived ${rounds} forwards · unlocked ${unlocked}/${GROUPS.length} groups · ⭐ ${stats.score}\n${row}`;
   const url = typeof window !== "undefined" ? window.location.origin : "";
   return (
     <div className="flex-1 flex flex-col justify-center px-7 chat-bg">
       <p className="fade-up text-wa-muted font-mono text-sm tracking-[0.3em]">{mode === "daily" ? "DAILY CHECK" : "ENDLESS"}</p>
       <h2 className="fade-up text-3xl font-black mt-2">
-        {mode === "endless" ? (fell ? (stats.harmony <= 0 ? "You were removed from the group 🚪" : "The group has fallen ☣️") : "Run over") : "Done for today ✅"}
+        {grounded ? "Papa took your phone 📵" : mode === "endless" ? (fell ? (stats.harmony <= 0 ? "You were removed from the group 🚪" : "The group has fallen ☣️") : "Run over") : "Done for today ✅"}
       </h2>
       {mode === "endless" && (
         <p className="fade-up mt-3 text-sm text-wa-muted">
@@ -1099,8 +1193,9 @@ function ExploreScreen({
           <span className="text-[11px] font-mono bg-black/30 rounded-full px-2 py-1 text-wa-green">♾️ Endless</span>
         </div>
         <div className="flex gap-3 mt-3 items-end">
-          <Meter label="☣️ Misinformation" value={stats.misinfo} color="linear-gradient(90deg,#f59e0b,#ef4444)" danger={stats.misinfo >= 75} />
+          <Meter label="☣️ Misinfo" value={stats.misinfo} color="linear-gradient(90deg,#f59e0b,#ef4444)" danger={stats.misinfo >= 75} />
           <Meter label="❤️ Harmony" value={stats.harmony} color="linear-gradient(90deg,#ec4899,#25d366)" danger={stats.harmony <= 25} />
+          <Meter label="🛡️ Izzat" value={stats.izzat} color="linear-gradient(90deg,#f97316,#38bdf8)" danger={stats.izzat <= 30} />
           <div className="text-right">
             <p className="text-[11px] text-wa-muted">⭐ Score</p>
             <p className="font-bold text-sm leading-none mt-0.5">{stats.score}</p>

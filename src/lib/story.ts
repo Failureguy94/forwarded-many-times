@@ -169,7 +169,7 @@ export const DAYS: DayConfig[] = [
     intro: ["Mama Ji has enrolled in WhatsApp University. He is now a professor.", "Careful — some of his facts are actually true."],
     mummyHint: "Mama Ji loves to argue. Don't feed it. But don't let him spread nonsense either.",
     rounds: 3,
-    fixed: ["d3-unesco"],
+    fixed: ["d3-unesco", "l-freecourse"],
   },
   {
     day: 4,
@@ -179,7 +179,7 @@ export const DAYS: DayConfig[] = [
     intro: ["Papa got a message. Then another. They all start with “Dear Customer”.", "⏱️ Scams move fast. You have 25 seconds per message before Papa clicks the link."],
     mummyHint: "Papa almost paid ₹12,500 to someone yesterday. Please watch him today, beta. 😟",
     rounds: 3,
-    fixed: ["d4-electricity"],
+    fixed: ["d4-electricity", "l-kyc"],
     timer: 25,
   },
   {
@@ -221,6 +221,19 @@ export interface Ending {
   emoji: string;
   lines: string[];
 }
+
+/** Izzat hit 0: you got scammed (or embarrassed yourself) too many times. */
+export const GROUNDED: Ending = {
+  id: "grounded",
+  emoji: "📵",
+  title: "Papa Took Your Phone",
+  lines: [
+    "“You tell us not to click on links,” Papa said. Then he held out his hand.",
+    "Your phone now lives in the steel almirah, next to the good bedsheets.",
+    "At Nani's party, Mama Ji introduces you as “our expert”. Everybody laughs.",
+    "Anyone can be fooled. Even the one who checks. Especially when he's sure he can't be.",
+  ],
+};
 
 export function pickEnding(misinfo: number, harmony: number, buaBack: boolean, naniSaved: boolean): Ending {
   if (misinfo <= 45 && harmony >= 60 && naniSaved) {
